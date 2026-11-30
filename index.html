@@ -5,92 +5,365 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#b51220">
 <title>RED MENACE BINGO</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--red:#c51627;--dark:#111;--paper:#fff;--muted:#f2eeee}
+:root{--red:#c51627;--dark:#111;--muted:#aaa}
 *{box-sizing:border-box}
 body{margin:0;background:#111;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-main{max-width:760px;margin:auto;padding:16px 12px 28px}
+main{max-width:980px;margin:auto;padding:16px 12px 32px}
 header{text-align:center;padding:10px 4px 16px}
 .crown{font-size:28px;color:#ef2638;letter-spacing:8px}
 h1{font-size:clamp(30px,8vw,56px);line-height:.92;margin:6px 0;color:#f21e32;font-weight:1000;letter-spacing:-1.5px;text-shadow:3px 3px 0 #fff,6px 6px 0 #69000a}
 .sub{font-weight:800;letter-spacing:7px;font-size:clamp(17px,4vw,24px);margin-top:10px}
-.instructions{color:#ddd;text-align:center;font-size:14px;margin:0 auto 14px;max-width:520px}
-.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0 16px}
-button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:850;cursor:pointer}
+.instructions{color:#ddd;text-align:center;font-size:14px;margin:0 auto 14px;max-width:620px}
+.panel{background:#1d1d1d;border:1px solid #444;border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-weight:800;font-size:13px;margin:0 0 5px}
+input{width:100%;min-width:0;background:#fff;color:#111;border:0;border-radius:9px;padding:12px;font-size:16px}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+button{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:850;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:var(--red);color:#fff;box-shadow:0 3px 0 #76000a}
 .secondary{background:#fff;color:#111}
+.danger{background:#383838;color:#fff;border:1px solid #666}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.formgrid .wide{grid-column:1/-1}
+#game{display:none}
+.roombar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.roomcode{font-size:23px;font-weight:1000;letter-spacing:3px;color:#ff4555}
 #board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--red);border:5px solid var(--red);border-radius:12px;overflow:hidden;box-shadow:0 8px 22px #0009}
-.cell{background:#fff;color:#111;min-height:clamp(64px,17vw,112px);padding:5px 3px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(10px,2.7vw,15px);line-height:1.13;overflow-wrap:anywhere;cursor:pointer;position:relative;user-select:none}
+.cell{background:#fff;color:#111;min-height:clamp(62px,14vw,112px);padding:5px 3px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(9px,2.4vw,15px);line-height:1.13;overflow-wrap:anywhere;cursor:pointer;position:relative;user-select:none}
 .cell.marked{background:#ffdce0;color:#79000a}
 .cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
-.cell.free{background:#111;color:#fff;border:2px solid #fff;font-size:clamp(14px,3.6vw,19px);letter-spacing:1px}
+.cell.free{background:#111;color:#fff;border:2px solid #fff;font-size:clamp(13px,3.3vw,19px);letter-spacing:1px;cursor:default}
 .cell.free:before{content:"♛";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
-.status{text-align:center;min-height:30px;font-size:20px;font-weight:950;color:#ff4252;margin:14px 0 4px}
+.status{text-align:center;min-height:30px;font-size:20px;font-weight:950;color:#ff4252;margin:12px 0 4px}
+.boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.boards .panel{margin:0}
+h2{font-size:17px;margin:0 0 10px;color:#ff4656}
+ol,ul{padding-left:22px;margin:0}
+li{padding:3px 0;color:#eee}
+.muted{color:var(--muted);font-size:12px}
+#message{min-height:22px;text-align:center;color:#ffd6d9;font-weight:700;margin:8px 0}
 .small{text-align:center;color:#aaa;font-size:12px;margin-top:14px}
-@media(min-width:600px){main{padding-top:22px}.cell{min-height:105px}}
+@media(max-width:650px){.boards{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
 </style>
 </head>
 <body>
 <main>
 <header>
-<div class="crown">♛ ♛ ♛</div>
-<h1>RED MENACE</h1>
-<div class="sub">B I N G O</div>
+  <div class="crown">♛ ♛ ♛</div>
+  <h1>RED MENACE</h1>
+  <div class="sub">B I N G O</div>
 </header>
-<p class="instructions">Tap a square when it happens. Get five in a row, column, or diagonal to call BINGO!</p>
-<div class="controls">
-<button class="primary" id="newCard">New Card</button>
-<button class="secondary" id="reset">Clear Marks</button>
-<button class="secondary" id="share">Share Game</button>
-</div>
-<section id="board" aria-label="Bingo card"></section>
-<div class="status" id="status" aria-live="polite"></div>
-<p class="small">Each player can open this page on their own phone and generate a different card. Marks stay on this device.</p>
+<p class="instructions">Create a room and share its code, or join a room. Everyone gets a different card. First to five in a row, column, or diagonal wins!</p>
+
+<section id="lobby" class="panel">
+  <div class="formgrid">
+    <div class="wide">
+      <label for="username">Username</label>
+      <input id="username" maxlength="24" autocomplete="nickname" placeholder="Choose a username">
+    </div>
+    <div>
+      <label for="roomCode">Room code (to join)</label>
+      <input id="roomCode" maxlength="6" autocomplete="off" placeholder="6-character code" style="text-transform:uppercase">
+    </div>
+    <div class="controls" style="align-items:end;margin:0">
+      <button class="primary" id="joinBtn">Join Room</button>
+      <button class="primary" id="createBtn">Create Room</button>
+    </div>
+  </div>
+  <p class="muted">Usernames must be unique. A room stays active while players are connected; inactive players time out after about 90 seconds.</p>
+</section>
+
+<section id="game">
+  <div class="panel roombar">
+    <div>
+      <div class="muted">ROOM CODE — SHARE THIS WITH PLAYERS</div>
+      <div class="roomcode" id="roomCodeDisplay">------</div>
+    </div>
+    <div class="controls" style="margin:0">
+      <button class="secondary" id="copyCodeBtn">Copy Code</button>
+      <button class="danger" id="leaveBtn">Leave Room</button>
+    </div>
+  </div>
+  <div id="board" aria-label="Bingo card"></div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <div class="boards">
+    <section class="panel">
+      <h2>Players in This Room</h2>
+      <ul id="activePlayers"><li class="muted">Loading…</li></ul>
+    </section>
+    <section class="panel">
+      <h2>Room Wins</h2>
+      <ol id="roomWins"><li class="muted">No wins yet</li></ol>
+    </section>
+    <section class="panel">
+      <h2>All-Time Wins</h2>
+      <ol id="globalWins"><li class="muted">No wins yet</li></ol>
+    </section>
+  </div>
+</section>
+<div id="message" role="status" aria-live="polite"></div>
+<p class="small">Your game session is saved in this browser. If you close the page, your room spot expires after about 90 seconds unless you return.</p>
 </main>
+
 <script>
-const phrases = [
-"I'm not feeling it","You whore","Make it make sense","Carries","I wanna go home",
-"*Flips someone off*","I don't care","Put an empty carrier on the box line*","Hurry up Tammy",
-"It won't even run","You know what I mean","Flips the machine off*","Seriously?",
-"I'm fine with that","It's all in the box"
-];
-let cells=[], marks=new Set([12]);
-const board=document.getElementById('board'), status=document.getElementById('status');
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function makeCard(){
-  // Keep the center free; repeat only the original phrases to fill the other 24 squares.
-  const pool=shuffle([...phrases,...phrases.slice(0,9)]);
-  cells=pool.slice(0,25); cells[12]="FREE SPACE";
-  marks=new Set([12]); render();
-}
-function render(){
- board.innerHTML='';
- cells.forEach((phrase,i)=>{
-  const el=document.createElement('button');
-  el.type='button';el.className='cell'+(i===12?' free':'')+(marks.has(i)?' marked':'');
-  el.textContent=phrase;el.setAttribute('aria-pressed',marks.has(i)?'true':'false');
-  el.addEventListener('click',()=>{if(i===12)return;marks.has(i)?marks.delete(i):marks.add(i);render();checkBingo();});
-  board.appendChild(el);
- });
- checkBingo();
-}
-function checkBingo(){
- const lines=[];
- for(let r=0;r<5;r++)lines.push([0,1,2,3,4].map(c=>r*5+c));
- for(let c=0;c<5;c++)lines.push([0,1,2,3,4].map(r=>r*5+c));
- lines.push([0,6,12,18,24],[4,8,12,16,20]);
- const won=lines.some(line=>line.every(i=>marks.has(i)));
- status.textContent=won?'♛ BINGO! ♛':'';
-}
-document.getElementById('newCard').addEventListener('click',makeCard);
-document.getElementById('reset').addEventListener('click',()=>{marks=new Set([12]);render();});
-document.getElementById('share').addEventListener('click',async()=>{
- const data=location.href;
- if(navigator.share){try{await navigator.share({title:'RED MENACE BINGO',text:'Play Red Menace Bingo!',url:data});}catch(e){}}
- else if(navigator.clipboard){try{await navigator.clipboard.writeText(data);status.textContent='Link copied';}catch(e){status.textContent='Use your browser menu to share this page.';}}
- else status.textContent='Use your browser menu to share this page.';
-});
-makeCard();
+(() => {
+  const SUPABASE_URL = "https://jqlyaemgsmpypzyanitz.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Le0g-IVbrcFOKTsdSRljzA_9fKwqWcz";
+  const STORAGE_KEY = "red-menace-bingo-session-v1";
+
+  const phrases = [
+    "I'm not feeling it","You whore","Make it make sense","Carries","I wanna go home",
+    "*Flips someone off*","I don't care","Put an empty carrier on the box line*","Hurry up Tammy",
+    "It won't even run","You know what I mean","Flips the machine off*","Seriously?",
+    "I'm fine with that","It's all in the box"
+  ];
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const $ = id => document.getElementById(id);
+  let session = null;
+  let card = [];
+  let marks = new Set([12]);
+  let heartbeatTimer = null;
+  let boardBusy = false;
+
+  function say(message, isError=false) {
+    $("message").textContent = message || "";
+    $("message").style.color = isError ? "#ff9ba4" : "#ffd6d9";
+  }
+
+  function shuffle(array) {
+    const a = [...array];
+    for (let i=a.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function makeCard() {
+    const pool = shuffle([...phrases, ...phrases.slice(0,9)]);
+    card = [];
+    for (let i=0; i<25; i++) card.push(i===12 ? "FREE SPACE" : pool.pop());
+    marks = new Set([12]);
+  }
+
+  function bingo(m) {
+    const lines = [
+      [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+      [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+      [0,6,12,18,24],[4,8,12,16,20]
+    ];
+    return lines.some(line => line.every(i => m.has(i)));
+  }
+
+  function saveSession() {
+    if (!session) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      room: session.room, username: session.username, card, marks: [...marks]
+    }));
+  }
+
+  async function ensureSignedIn() {
+    let { data: { session: authSession } } = await supabase.auth.getSession();
+    if (!authSession) {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) throw new Error("Could not start a player session. In Supabase, enable Anonymous Sign-Ins under Authentication → Providers. " + error.message);
+      authSession = data.session;
+    }
+    if (!authSession) throw new Error("Could not create a sign-in session. Please refresh and try again.");
+    return authSession;
+  }
+
+  async function callGame(action, extra={}) {
+    const { data, error } = await supabase.functions.invoke("bingo-game", {
+      body: { action, ...extra }
+    });
+    if (error) {
+      let detail = error.message || "Request failed.";
+      try { if (error.context) { const body = await error.context.json(); if (body.error) detail = body.error; } } catch (_) {}
+      throw new Error(detail);
+    }
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function enterRoom(action) {
+    const username = $("username").value.trim().replace(/\s+/g," ");
+    const code = $("roomCode").value.trim().toUpperCase();
+    if (!username || username.length>24) { say("Enter a username between 1 and 24 characters.", true); return; }
+    if (action==="join" && code.length!==6) { say("Enter the 6-character room code.", true); return; }
+
+    $("createBtn").disabled = $("joinBtn").disabled = true;
+    say("Connecting…");
+    try {
+      await ensureSignedIn();
+      makeCard();
+      const result = await callGame(action, {
+        username, card, ...(action==="join" ? {code} : {})
+      });
+      session = { room: result.room, username };
+      saveSession();
+      showGame();
+      await refreshLeaderboards();
+      startHeartbeat();
+      say(action==="create" ? "Room created. Share the code to invite players!" : "You joined the room!");
+    } catch (error) {
+      say(error.message || "Something went wrong.", true);
+    } finally {
+      $("createBtn").disabled = $("joinBtn").disabled = false;
+    }
+  }
+
+  function showGame() {
+    $("lobby").style.display = "none";
+    $("game").style.display = "block";
+    $("roomCodeDisplay").textContent = session.room.room_code;
+    renderBoard();
+  }
+
+  function renderBoard() {
+    const board = $("board");
+    board.innerHTML = "";
+    card.forEach((phrase,index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "cell" + (index===12 ? " free" : "") + (marks.has(index) ? " marked" : "");
+      button.textContent = phrase;
+      button.setAttribute("aria-pressed", marks.has(index) ? "true" : "false");
+      button.disabled = index===12 || boardBusy;
+      button.addEventListener("click", () => toggleMark(index));
+      board.appendChild(button);
+    });
+    $("status").textContent = bingo(marks) ? "♛ BINGO! ♛" : "";
+  }
+
+  async function toggleMark(index) {
+    if (!session || boardBusy) return;
+    if (marks.has(index)) marks.delete(index); else marks.add(index);
+    boardBusy = true;
+    renderBoard();
+    saveSession();
+    try {
+      const result = await callGame("mark", {
+        room_id: session.room.id, marks: [...marks]
+      });
+      if (result.won) {
+        $("status").textContent = "♛ BINGO! WIN RECORDED! ♛";
+        await refreshLeaderboards();
+      }
+    } catch (error) {
+      say(error.message || "Could not save that square.", true);
+      // Keep the local card responsive; next successful mark syncs the full mark set.
+    } finally {
+      boardBusy = false;
+      renderBoard();
+    }
+  }
+
+  function fillList(id, items, emptyText, ordered=false) {
+    const list = $(id);
+    list.innerHTML = "";
+    if (!items || !items.length) {
+      const li = document.createElement("li");
+      li.className = "muted";
+      li.textContent = emptyText;
+      list.appendChild(li);
+      return;
+    }
+    items.forEach(item => {
+      const li = document.createElement("li");
+      if (typeof item === "string") li.textContent = item;
+      else li.textContent = `${item.username} — ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
+      list.appendChild(li);
+    });
+  }
+
+  async function refreshLeaderboards() {
+    if (!session) return;
+    try {
+      const data = await callGame("leaderboards", { room_id: session.room.id });
+      fillList("activePlayers", data.active, "No active players yet");
+      fillList("roomWins", data.room, "No wins yet");
+      fillList("globalWins", data.global, "No wins yet");
+    } catch (error) {
+      say(error.message || "Could not refresh leaderboards.", true);
+    }
+  }
+
+  async function heartbeat() {
+    if (!session) return;
+    try {
+      await callGame("heartbeat", { room_id: session.room.id });
+      await refreshLeaderboards();
+    } catch (error) {
+      say("Room connection lost: " + (error.message || "please rejoin."), true);
+      stopHeartbeat();
+    }
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatTimer = setInterval(heartbeat, 25000);
+  }
+  function stopHeartbeat() {
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  async function leaveRoom() {
+    if (!session) return;
+    stopHeartbeat();
+    try { await callGame("leave", { room_id: session.room.id }); } catch (_) {}
+    session = null;
+    localStorage.removeItem(STORAGE_KEY);
+    $("game").style.display = "none";
+    $("lobby").style.display = "block";
+    $("status").textContent = "";
+    say("You left the room.");
+  }
+
+  async function resumeSavedRoom() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (_) {}
+    if (!saved || !saved.room || !saved.card || saved.card.length!==25) return;
+    try {
+      await ensureSignedIn();
+      session = { room: saved.room, username: saved.username };
+      card = saved.card;
+      marks = new Set(saved.marks || [12]);
+      marks.add(12);
+      showGame();
+      await heartbeat();
+      startHeartbeat();
+      say("Reconnected to your saved room.");
+    } catch (error) {
+      session = null;
+      say("Could not restore your room. You can join again with its code. " + error.message, true);
+      $("username").value = saved.username || "";
+      $("roomCode").value = saved.room.room_code || "";
+    }
+  }
+
+  $("createBtn").addEventListener("click", () => enterRoom("create"));
+  $("joinBtn").addEventListener("click", () => enterRoom("join"));
+  $("leaveBtn").addEventListener("click", leaveRoom);
+  $("copyCodeBtn").addEventListener("click", async () => {
+    if (!session) return;
+    try {
+      await navigator.clipboard.writeText(session.room.room_code);
+      say("Room code copied.");
+    } catch (_) { say("Your room code is " + session.room.room_code); }
+  });
+
+  window.addEventListener("pagehide", () => {
+    // The server removes inactive players after the heartbeat timeout.
+    stopHeartbeat();
+  });
+
+  resumeSavedRoom();
+})();
 </script>
 </body>
 </html>
