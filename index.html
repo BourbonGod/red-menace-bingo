@@ -47,7 +47,32 @@ li{padding:3px 0;color:#eee}
 .muted{color:var(--muted);font-size:12px}
 #message{min-height:22px;text-align:center;color:#ffd6d9;font-weight:700;margin:8px 0}
 .small{text-align:center;color:#aaa;font-size:12px;margin-top:14px}
-@media(max-width:650px){.boards{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
+
+/* Collapsible room message board */
+.chat-panel{padding:0;overflow:hidden}
+.chat-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chat-panel summary::-webkit-details-marker{display:none}
+.chat-panel summary:after{content:"＋";font-size:20px;color:#fff}
+.chat-panel[open] summary:after{content:"−"}
+.chat-content{padding:0 14px 14px}
+.chat-feed{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;padding:8px;background:#121212;border:1px solid #444;border-radius:10px}
+.chat-entry{background:#252525;border:1px solid #3d3d3d;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere}
+.chat-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#aaa;font-size:11px;margin-bottom:3px}
+.chat-name{color:#ff7b86;font-weight:900}
+.chat-text{white-space:pre-wrap;line-height:1.35}
+.chat-remove{padding:4px 7px;font-size:11px;margin-left:8px}
+.chat-compose{display:flex;gap:8px;margin-top:9px;align-items:stretch}
+.chat-compose textarea{flex:1;min-width:0;resize:vertical;min-height:44px;max-height:110px;border:1px solid #555;border-radius:9px;padding:10px;font:inherit;font-size:14px}
+.chat-compose button{align-self:stretch}
+.chat-hint{color:#aaa;font-size:11px;margin:6px 0 0}
+
+@media(max-width:650px){
+  .boards{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:1fr}
+  .formgrid .wide{grid-column:auto}
+  .chat-compose{flex-direction:column}
+  .chat-compose button{width:100%}
+}
 </style>
 </head>
 <body>
@@ -92,6 +117,24 @@ li{padding:3px 0;color:#eee}
 
   <div id="board" aria-label="Bingo card"></div>
   <div class="status" id="status" aria-live="polite"></div>
+
+  <!-- Collapsible message board. It does not control bingo card marking. -->
+  <details class="panel chat-panel" id="messageBoard">
+    <summary>
+      <span>Room Message Board</span>
+      <span class="muted">Open to call something out</span>
+    </summary>
+    <div class="chat-content">
+      <div class="chat-feed" id="chatFeed" aria-live="polite" aria-label="Room messages">
+        <div class="muted">Open the board to load recent messages.</div>
+      </div>
+      <form class="chat-compose" id="chatForm">
+        <textarea id="chatInput" maxlength="240" rows="2" placeholder="Call something out…"></textarea>
+        <button class="primary" id="chatSendBtn" type="submit">Send</button>
+      </form>
+      <p class="chat-hint">Up to 240 characters. Messages are visible to players in this room. Mark your bingo card separately.</p>
+    </div>
+  </details>
 
   <div class="boards">
     <section class="panel">
@@ -143,6 +186,11 @@ li{padding:3px 0;color:#eee}
   let marks = new Set([12]);
   let heartbeatTimer = null;
   let boardBusy = false;
+
+  // Message board state
+  let messagePollTimer = null;
+  let isAdmin = false;
+  let messageRequestBusy = false;
 
   function say(message, isError=false) {
     $("message").textContent = message || "";
@@ -343,6 +391,134 @@ li{padding:3px 0;color:#eee}
     });
   }
 
+  // ---------- MESSAGE BOARD ----------
+
+  function renderMessages(messages) {
+    const feed = $("chatFeed");
+    feed.innerHTML = "";
+
+    if (!messages || !messages.length) {
+      const empty = document.createElement("div");
+      empty.className = "muted";
+      empty.textContent = "No callouts yet. Be the first to post!";
+      feed.appendChild(empty);
+      return;
+    }
+
+    messages.forEach(item => {
+      const entry = document.createElement("div");
+      entry.className = "chat-entry";
+
+      const meta = document.createElement("div");
+      meta.className = "chat-meta";
+
+      const name = document.createElement("span");
+      name.className = "chat-name";
+      name.textContent = item.username || "Player";
+
+      const time = document.createElement("span");
+      const date = new Date(item.created_at);
+      time.textContent = Number.isNaN(date.getTime())
+        ? ""
+        : date.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+
+      meta.append(name,time);
+
+      // Only the designated moderator sees message-removal controls.
+      if (isAdmin) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "danger chat-remove";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", () => removeMessage(item.id));
+        meta.appendChild(remove);
+      }
+
+      const content = document.createElement("div");
+      content.className = "chat-text";
+      content.textContent = item.message || "";
+
+      entry.append(meta,content);
+      feed.appendChild(entry);
+    });
+
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function loadMessages() {
+    if (!session || !$("messageBoard").open || messageRequestBusy) return;
+
+    messageRequestBusy = true;
+
+    try {
+      const result = await callGame("message_list", {
+        room_id: session.room.id
+      });
+
+      renderMessages(result.messages || []);
+    } catch (error) {
+      $("chatFeed").textContent = error.message || "Could not load room messages.";
+    } finally {
+      messageRequestBusy = false;
+    }
+  }
+
+  function startMessagePolling() {
+    stopMessagePolling();
+    loadMessages();
+    messagePollTimer = setInterval(loadMessages,4000);
+  }
+
+  function stopMessagePolling() {
+    if (messagePollTimer) clearInterval(messagePollTimer);
+    messagePollTimer = null;
+  }
+
+  async function sendMessage(event) {
+    event.preventDefault();
+
+    if (!session) return;
+
+    const input = $("chatInput");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    $("chatSendBtn").disabled = true;
+
+    try {
+      await callGame("message_send", {
+        room_id: session.room.id,
+        message
+      });
+
+      input.value = "";
+      await loadMessages();
+    } catch (error) {
+      say(error.message || "Could not send that message.",true);
+    } finally {
+      $("chatSendBtn").disabled = false;
+      input.focus();
+    }
+  }
+
+  async function removeMessage(messageId) {
+    if (!session || !isAdmin) return;
+
+    try {
+      await callGame("message_delete", {
+        room_id: session.room.id,
+        message_id: messageId
+      });
+
+      await loadMessages();
+    } catch (error) {
+      say(error.message || "Could not remove that message.",true);
+    }
+  }
+
+  // ---------- LEADERBOARDS AND MODERATION ----------
+
   async function refreshLeaderboards() {
     if (!session) return;
 
@@ -351,15 +527,15 @@ li{padding:3px 0;color:#eee}
         room_id: session.room.id
       });
 
-      fillList("activePlayers", data.active, "No active players yet");
-      fillList("roomWins", data.room, "No wins yet");
-      fillList("globalWins", data.global, "No wins yet");
+      fillList("activePlayers",data.active,"No active players yet");
+      fillList("roomWins",data.room,"No wins yet");
+      fillList("globalWins",data.global,"No wins yet");
 
       // When the server starts a new round, load this player's new card.
       if (data.round_id && data.round_id !== session.room.round_id) {
         session.room.round_id = data.round_id;
 
-        if (Array.isArray(data.your_card) && data.your_card.length === 25) {
+        if (Array.isArray(data.your_card) && data.your_card.length===25) {
           card = data.your_card;
           marks = new Set(
             Array.isArray(data.your_marks) ? data.your_marks : [12]
@@ -371,7 +547,7 @@ li{padding:3px 0;color:#eee}
         }
       }
 
-      // Also initialize the local round ID if it was missing.
+      // Initialize the local round ID if it was missing.
       if (data.round_id && !session.room.round_id) {
         session.room.round_id = data.round_id;
         saveSession();
@@ -379,13 +555,16 @@ li{padding:3px 0;color:#eee}
 
       await refreshModeratorPanel(data);
     } catch (error) {
-      say(error.message || "Could not refresh leaderboards.", true);
+      say(error.message || "Could not refresh leaderboards.",true);
     }
   }
 
   async function refreshModeratorPanel(data) {
+    isAdmin = !!data.is_admin;
+
     const panel = $("moderatorPanel");
     panel.style.display = data.is_admin ? "block" : "none";
+
     if (!data.is_admin) return;
 
     const players = $("moderatorPlayers");
@@ -404,7 +583,7 @@ li{padding:3px 0;color:#eee}
       kick.className = "danger";
       kick.style.margin = "4px";
       kick.addEventListener("click", () =>
-        moderatePlayer(player.user_id, player.username, "kick")
+        moderatePlayer(player.user_id,player.username,"kick")
       );
 
       const ban = document.createElement("button");
@@ -412,10 +591,10 @@ li{padding:3px 0;color:#eee}
       ban.className = "primary";
       ban.style.margin = "4px";
       ban.addEventListener("click", () =>
-        moderatePlayer(player.user_id, player.username, "ban")
+        moderatePlayer(player.user_id,player.username,"ban")
       );
 
-      li.append(kick, ban);
+      li.append(kick,ban);
       players.appendChild(li);
     });
 
@@ -431,8 +610,8 @@ li{padding:3px 0;color:#eee}
       unban.textContent = "Unban";
       unban.className = "secondary";
       unban.style.margin = "4px";
-      unban.addEventListener("click", () =>
-        moderatePlayer(player.user_id, player.username, "unban")
+      unban.addEventListener("click",() =>
+        moderatePlayer(player.user_id,player.username,"unban")
       );
 
       li.appendChild(unban);
@@ -444,19 +623,19 @@ li{padding:3px 0;color:#eee}
     }
   }
 
-  async function moderatePlayer(targetId, username, mode) {
+  async function moderatePlayer(targetId,username,mode) {
     if (!session) return;
     if (!confirm(mode.toUpperCase() + " " + username + "?")) return;
 
     let reason = "";
-    if (mode === "ban") {
+    if (mode==="ban") {
       reason = prompt("Reason for ban (optional):") || "";
     }
 
     try {
-      await callGame("moderate", {
-        room_id: session.room.id,
-        target_user_id: targetId,
+      await callGame("moderate",{
+        room_id:session.room.id,
+        target_user_id:targetId,
         mode,
         reason
       });
@@ -464,27 +643,31 @@ li{padding:3px 0;color:#eee}
       say(username + " — " + mode + " successful.");
       await refreshLeaderboards();
     } catch (error) {
-      say(error.message || "Moderation action failed.", true);
+      say(error.message || "Moderation action failed.",true);
     }
   }
+
+  // ---------- ROOM CONNECTION ----------
 
   async function heartbeat() {
     if (!session) return;
 
     try {
-      await callGame("heartbeat", {
-        room_id: session.room.id
+      await callGame("heartbeat",{
+        room_id:session.room.id
       });
+
       await refreshLeaderboards();
     } catch (error) {
-      say("Room connection lost: " + (error.message || "please rejoin."), true);
+      say("Room connection lost: " + (error.message || "please rejoin."),true);
       stopHeartbeat();
+      stopMessagePolling();
     }
   }
 
   function startHeartbeat() {
     stopHeartbeat();
-    heartbeatTimer = setInterval(heartbeat, 25000);
+    heartbeatTimer = setInterval(heartbeat,25000);
   }
 
   function stopHeartbeat() {
@@ -496,18 +679,22 @@ li{padding:3px 0;color:#eee}
     if (!session) return;
 
     stopHeartbeat();
+    stopMessagePolling();
 
     try {
-      await callGame("leave", {
-        room_id: session.room.id
+      await callGame("leave",{
+        room_id:session.room.id
       });
     } catch (_) {}
 
     session = null;
+    isAdmin = false;
     localStorage.removeItem(STORAGE_KEY);
     $("game").style.display = "none";
     $("lobby").style.display = "block";
     $("status").textContent = "";
+    $("messageBoard").open = false;
+    $("chatFeed").innerHTML = '<div class="muted">Open the board to load recent messages.</div>';
     say("You left the room.");
   }
 
@@ -526,8 +713,8 @@ li{padding:3px 0;color:#eee}
       await ensureSignedIn();
 
       session = {
-        room: saved.room,
-        username: saved.username
+        room:saved.room,
+        username:saved.username
       };
 
       card = saved.card;
@@ -540,17 +727,29 @@ li{padding:3px 0;color:#eee}
       say("Reconnected to your saved room.");
     } catch (error) {
       session = null;
-      say("Could not restore your room. You can join again with its code. " + error.message, true);
+      say("Could not restore your room. You can join again with its code. " + error.message,true);
       $("username").value = saved.username || "";
       $("roomCode").value = saved.room.room_code || "";
     }
   }
 
-  $("createBtn").addEventListener("click", () => enterRoom("create"));
-  $("joinBtn").addEventListener("click", () => enterRoom("join"));
-  $("leaveBtn").addEventListener("click", leaveRoom);
+  // ---------- EVENT LISTENERS ----------
 
-  $("copyCodeBtn").addEventListener("click", async () => {
+  $("messageBoard").addEventListener("toggle",() => {
+    if ($("messageBoard").open) {
+      startMessagePolling();
+    } else {
+      stopMessagePolling();
+    }
+  });
+
+  $("chatForm").addEventListener("submit",sendMessage);
+
+  $("createBtn").addEventListener("click",() => enterRoom("create"));
+  $("joinBtn").addEventListener("click",() => enterRoom("join"));
+  $("leaveBtn").addEventListener("click",leaveRoom);
+
+  $("copyCodeBtn").addEventListener("click",async () => {
     if (!session) return;
 
     try {
@@ -561,11 +760,15 @@ li{padding:3px 0;color:#eee}
     }
   });
 
-  window.addEventListener("pagehide", () => stopHeartbeat());
+  window.addEventListener("pagehide",() => {
+    stopHeartbeat();
+    stopMessagePolling();
+  });
 
-  window.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && session) {
+  window.addEventListener("visibilitychange",() => {
+    if (document.visibilityState==="visible" && session) {
       heartbeat();
+      if ($("messageBoard").open) loadMessages();
     }
   });
 
