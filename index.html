@@ -57,6 +57,7 @@ li{padding:3px 0;color:#eee}
   <h1>RED MENACE</h1>
   <div class="sub">B I N G O</div>
 </header>
+
 <p class="instructions">Create a room and share its code, or join a room. Everyone gets a different card. First to five in a row, column, or diagonal wins!</p>
 
 <section id="lobby" class="panel">
@@ -88,15 +89,17 @@ li{padding:3px 0;color:#eee}
       <button class="danger" id="leaveBtn">Leave Room</button>
     </div>
   </div>
+
   <div id="board" aria-label="Bingo card"></div>
   <div class="status" id="status" aria-live="polite"></div>
+
   <div class="boards">
     <section class="panel">
       <h2>Players in This Room</h2>
       <ul id="activePlayers"><li class="muted">Loading…</li></ul>
     </section>
     <section class="panel">
-      <h2>Room Wins</h2>
+      <h2>Round Wins</h2>
       <ol id="roomWins"><li class="muted">No wins yet</li></ol>
     </section>
     <section class="panel">
@@ -134,6 +137,7 @@ li{padding:3px 0;color:#eee}
 
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = id => document.getElementById(id);
+
   let session = null;
   let card = [];
   let marks = new Set([12]);
@@ -157,7 +161,9 @@ li{padding:3px 0;color:#eee}
   function makeCard() {
     const pool = shuffle([...phrases, ...phrases.slice(0,9)]);
     card = [];
-    for (let i=0; i<25; i++) card.push(i===12 ? "FREE SPACE" : pool.pop());
+    for (let i=0; i<25; i++) {
+      card.push(i===12 ? "FREE SPACE" : pool.pop());
+    }
     marks = new Set([12]);
   }
 
@@ -173,18 +179,28 @@ li{padding:3px 0;color:#eee}
   function saveSession() {
     if (!session) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      room: session.room, username: session.username, card, marks: [...marks]
+      room: session.room,
+      username: session.username,
+      card,
+      marks: [...marks]
     }));
   }
 
   async function ensureSignedIn() {
     let { data: { session: authSession } } = await supabase.auth.getSession();
+
     if (!authSession) {
       const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) throw new Error("Could not start a player session. Enable Anonymous Sign-Ins in Supabase Authentication settings. " + error.message);
+      if (error) {
+        throw new Error("Could not start a player session. Enable Anonymous Sign-Ins in Supabase Authentication settings. " + error.message);
+      }
       authSession = data.session;
     }
-    if (!authSession) throw new Error("Could not create a sign-in session. Please refresh and try again.");
+
+    if (!authSession) {
+      throw new Error("Could not create a sign-in session. Please refresh and try again.");
+    }
+
     return authSession;
   }
 
@@ -192,6 +208,7 @@ li{padding:3px 0;color:#eee}
     const { data, error } = await supabase.functions.invoke("bingo-game", {
       body: { action, ...extra }
     });
+
     if (error) {
       let detail = error.message || "Request failed.";
       try {
@@ -202,6 +219,7 @@ li{padding:3px 0;color:#eee}
       } catch (_) {}
       throw new Error(detail);
     }
+
     if (data && data.error) throw new Error(data.error);
     return data;
   }
@@ -209,10 +227,12 @@ li{padding:3px 0;color:#eee}
   async function enterRoom(action) {
     const username = $("username").value.trim().replace(/\s+/g," ");
     const code = $("roomCode").value.trim().toUpperCase();
+
     if (!username || username.length>24) {
       say("Enter a username between 1 and 24 characters.", true);
       return;
     }
+
     if (action==="join" && code.length!==6) {
       say("Enter the 6-character room code.", true);
       return;
@@ -220,17 +240,23 @@ li{padding:3px 0;color:#eee}
 
     $("createBtn").disabled = $("joinBtn").disabled = true;
     say("Connecting…");
+
     try {
       await ensureSignedIn();
       makeCard();
+
       const result = await callGame(action, {
-        username, card, ...(action==="join" ? {code} : {})
+        username,
+        card,
+        ...(action==="join" ? {code} : {})
       });
+
       session = { room: result.room, username };
       saveSession();
       showGame();
       await refreshLeaderboards();
       startHeartbeat();
+
       say(action==="create" ? "Room created. Share the code to invite players!" : "You joined the room!");
     } catch (error) {
       say(error.message || "Something went wrong.", true);
@@ -249,29 +275,39 @@ li{padding:3px 0;color:#eee}
   function renderBoard() {
     const board = $("board");
     board.innerHTML = "";
+
     card.forEach((phrase,index) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "cell" + (index===12 ? " free" : "") + (marks.has(index) ? " marked" : "");
+      button.className = "cell" +
+        (index===12 ? " free" : "") +
+        (marks.has(index) ? " marked" : "");
       button.textContent = phrase;
       button.setAttribute("aria-pressed", marks.has(index) ? "true" : "false");
       button.disabled = index===12 || boardBusy;
       button.addEventListener("click", () => toggleMark(index));
       board.appendChild(button);
     });
+
     $("status").textContent = bingo(marks) ? "♛ BINGO! ♛" : "";
   }
 
   async function toggleMark(index) {
     if (!session || boardBusy) return;
-    if (marks.has(index)) marks.delete(index); else marks.add(index);
+
+    if (marks.has(index)) marks.delete(index);
+    else marks.add(index);
+
     boardBusy = true;
     renderBoard();
     saveSession();
+
     try {
       const result = await callGame("mark", {
-        room_id: session.room.id, marks: [...marks]
+        room_id: session.room.id,
+        marks: [...marks]
       });
+
       if (result.won) {
         $("status").textContent = "♛ BINGO! WIN RECORDED! ♛";
         await refreshLeaderboards();
@@ -287,6 +323,7 @@ li{padding:3px 0;color:#eee}
   function fillList(id, items, emptyText) {
     const list = $(id);
     list.innerHTML = "";
+
     if (!items || !items.length) {
       const li = document.createElement("li");
       li.className = "muted";
@@ -294,21 +331,52 @@ li{padding:3px 0;color:#eee}
       list.appendChild(li);
       return;
     }
+
     items.forEach(item => {
       const li = document.createElement("li");
-      if (typeof item === "string") li.textContent = item;
-      else li.textContent = `${item.username} — ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
+      if (typeof item === "string") {
+        li.textContent = item;
+      } else {
+        li.textContent = `${item.username} — ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
+      }
       list.appendChild(li);
     });
   }
 
   async function refreshLeaderboards() {
     if (!session) return;
+
     try {
-      const data = await callGame("leaderboards", { room_id: session.room.id });
+      const data = await callGame("leaderboards", {
+        room_id: session.room.id
+      });
+
       fillList("activePlayers", data.active, "No active players yet");
       fillList("roomWins", data.room, "No wins yet");
       fillList("globalWins", data.global, "No wins yet");
+
+      // When the server starts a new round, load this player's new card.
+      if (data.round_id && data.round_id !== session.room.round_id) {
+        session.room.round_id = data.round_id;
+
+        if (Array.isArray(data.your_card) && data.your_card.length === 25) {
+          card = data.your_card;
+          marks = new Set(
+            Array.isArray(data.your_marks) ? data.your_marks : [12]
+          );
+          marks.add(12);
+          saveSession();
+          renderBoard();
+          say("New round started! Your card has been reset.");
+        }
+      }
+
+      // Also initialize the local round ID if it was missing.
+      if (data.round_id && !session.room.round_id) {
+        session.room.round_id = data.round_id;
+        saveSession();
+      }
+
       await refreshModeratorPanel(data);
     } catch (error) {
       say(error.message || "Could not refresh leaderboards.", true);
@@ -327,6 +395,7 @@ li{padding:3px 0;color:#eee}
 
     (data.active || []).forEach(player => {
       if (!player.user_id) return;
+
       const li = document.createElement("li");
       li.appendChild(document.createTextNode(player.username + " "));
 
@@ -350,7 +419,9 @@ li{padding:3px 0;color:#eee}
       players.appendChild(li);
     });
 
-    if (!players.children.length) players.textContent = "No active players.";
+    if (!players.children.length) {
+      players.textContent = "No active players.";
+    }
 
     (data.bans || []).forEach(player => {
       const li = document.createElement("li");
@@ -368,7 +439,9 @@ li{padding:3px 0;color:#eee}
       banned.appendChild(li);
     });
 
-    if (!banned.children.length) banned.textContent = "No banned players.";
+    if (!banned.children.length) {
+      banned.textContent = "No banned players.";
+    }
   }
 
   async function moderatePlayer(targetId, username, mode) {
@@ -376,7 +449,9 @@ li{padding:3px 0;color:#eee}
     if (!confirm(mode.toUpperCase() + " " + username + "?")) return;
 
     let reason = "";
-    if (mode === "ban") reason = prompt("Reason for ban (optional):") || "";
+    if (mode === "ban") {
+      reason = prompt("Reason for ban (optional):") || "";
+    }
 
     try {
       await callGame("moderate", {
@@ -385,6 +460,7 @@ li{padding:3px 0;color:#eee}
         mode,
         reason
       });
+
       say(username + " — " + mode + " successful.");
       await refreshLeaderboards();
     } catch (error) {
@@ -394,8 +470,11 @@ li{padding:3px 0;color:#eee}
 
   async function heartbeat() {
     if (!session) return;
+
     try {
-      await callGame("heartbeat", { room_id: session.room.id });
+      await callGame("heartbeat", {
+        room_id: session.room.id
+      });
       await refreshLeaderboards();
     } catch (error) {
       say("Room connection lost: " + (error.message || "please rejoin."), true);
@@ -415,10 +494,15 @@ li{padding:3px 0;color:#eee}
 
   async function leaveRoom() {
     if (!session) return;
+
     stopHeartbeat();
+
     try {
-      await callGame("leave", { room_id: session.room.id });
+      await callGame("leave", {
+        room_id: session.room.id
+      });
     } catch (_) {}
+
     session = null;
     localStorage.removeItem(STORAGE_KEY);
     $("game").style.display = "none";
@@ -429,16 +513,27 @@ li{padding:3px 0;color:#eee}
 
   async function resumeSavedRoom() {
     let saved;
+
     try {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     } catch (_) {}
-    if (!saved || !saved.room || !saved.card || saved.card.length!==25) return;
+
+    if (!saved || !saved.room || !saved.card || saved.card.length!==25) {
+      return;
+    }
+
     try {
       await ensureSignedIn();
-      session = { room: saved.room, username: saved.username };
+
+      session = {
+        room: saved.room,
+        username: saved.username
+      };
+
       card = saved.card;
       marks = new Set(saved.marks || [12]);
       marks.add(12);
+
       showGame();
       await heartbeat();
       startHeartbeat();
@@ -457,6 +552,7 @@ li{padding:3px 0;color:#eee}
 
   $("copyCodeBtn").addEventListener("click", async () => {
     if (!session) return;
+
     try {
       await navigator.clipboard.writeText(session.room.room_code);
       say("Room code copied.");
@@ -468,7 +564,9 @@ li{padding:3px 0;color:#eee}
   window.addEventListener("pagehide", () => stopHeartbeat());
 
   window.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && session) heartbeat();
+    if (document.visibilityState === "visible" && session) {
+      heartbeat();
+    }
   });
 
   resumeSavedRoom();
