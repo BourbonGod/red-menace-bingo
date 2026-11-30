@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b51220">
+<title>RED MENACE BINGO</title>
+<style>
+:root{--red:#c51627;--dark:#111;--paper:#fff;--muted:#f2eeee}
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 12px 28px}
+header{text-align:center;padding:10px 4px 16px}
+.crown{font-size:28px;color:#ef2638;letter-spacing:8px}
+h1{font-size:clamp(30px,8vw,56px);line-height:.92;margin:6px 0;color:#f21e32;font-weight:1000;letter-spacing:-1.5px;text-shadow:3px 3px 0 #fff,6px 6px 0 #69000a}
+.sub{font-weight:800;letter-spacing:7px;font-size:clamp(17px,4vw,24px);margin-top:10px}
+.instructions{color:#ddd;text-align:center;font-size:14px;margin:0 auto 14px;max-width:520px}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0 16px}
+button{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:850;cursor:pointer}
+.primary{background:var(--red);color:#fff;box-shadow:0 3px 0 #76000a}
+.secondary{background:#fff;color:#111}
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--red);border:5px solid var(--red);border-radius:12px;overflow:hidden;box-shadow:0 8px 22px #0009}
+.cell{background:#fff;color:#111;min-height:clamp(64px,17vw,112px);padding:5px 3px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(10px,2.7vw,15px);line-height:1.13;overflow-wrap:anywhere;cursor:pointer;position:relative;user-select:none}
+.cell.marked{background:#ffdce0;color:#79000a}
+.cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
+.cell.free{background:#111;color:#fff;border:2px solid #fff;font-size:clamp(14px,3.6vw,19px);letter-spacing:1px}
+.cell.free:before{content:"♛";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
+.status{text-align:center;min-height:30px;font-size:20px;font-weight:950;color:#ff4252;margin:14px 0 4px}
+.small{text-align:center;color:#aaa;font-size:12px;margin-top:14px}
+@media(min-width:600px){main{padding-top:22px}.cell{min-height:105px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="crown">♛ ♛ ♛</div>
+<h1>RED MENACE</h1>
+<div class="sub">B I N G O</div>
+</header>
+<p class="instructions">Tap a square when it happens. Get five in a row, column, or diagonal to call BINGO!</p>
+<div class="controls">
+<button class="primary" id="newCard">New Card</button>
+<button class="secondary" id="reset">Clear Marks</button>
+<button class="secondary" id="share">Share Game</button>
+</div>
+<section id="board" aria-label="Bingo card"></section>
+<div class="status" id="status" aria-live="polite"></div>
+<p class="small">Each player can open this page on their own phone and generate a different card. Marks stay on this device.</p>
+</main>
+<script>
+const phrases = [
+"I'm not feeling it","You whore","Make it make sense","Carries","I wanna go home",
+"*Flips someone off*","I don't care","Put an empty carrier on the box line*","Hurry up Tammy",
+"It won't even run","You know what I mean","Flips the machine off*","Seriously?",
+"I'm fine with that","It's all in the box"
+];
+let cells=[], marks=new Set([12]);
+const board=document.getElementById('board'), status=document.getElementById('status');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function makeCard(){
+  // Keep the center free; repeat only the original phrases to fill the other 24 squares.
+  const pool=shuffle([...phrases,...phrases.slice(0,9)]);
+  cells=pool.slice(0,25); cells[12]="FREE SPACE";
+  marks=new Set([12]); render();
+}
+function render(){
+ board.innerHTML='';
+ cells.forEach((phrase,i)=>{
+  const el=document.createElement('button');
+  el.type='button';el.className='cell'+(i===12?' free':'')+(marks.has(i)?' marked':'');
+  el.textContent=phrase;el.setAttribute('aria-pressed',marks.has(i)?'true':'false');
+  el.addEventListener('click',()=>{if(i===12)return;marks.has(i)?marks.delete(i):marks.add(i);render();checkBingo();});
+  board.appendChild(el);
+ });
+ checkBingo();
+}
+function checkBingo(){
+ const lines=[];
+ for(let r=0;r<5;r++)lines.push([0,1,2,3,4].map(c=>r*5+c));
+ for(let c=0;c<5;c++)lines.push([0,1,2,3,4].map(r=>r*5+c));
+ lines.push([0,6,12,18,24],[4,8,12,16,20]);
+ const won=lines.some(line=>line.every(i=>marks.has(i)));
+ status.textContent=won?'♛ BINGO! ♛':'';
+}
+document.getElementById('newCard').addEventListener('click',makeCard);
+document.getElementById('reset').addEventListener('click',()=>{marks=new Set([12]);render();});
+document.getElementById('share').addEventListener('click',async()=>{
+ const data=location.href;
+ if(navigator.share){try{await navigator.share({title:'RED MENACE BINGO',text:'Play Red Menace Bingo!',url:data});}catch(e){}}
+ else if(navigator.clipboard){try{await navigator.clipboard.writeText(data);status.textContent='Link copied';}catch(e){status.textContent='Use your browser menu to share this page.';}}
+ else status.textContent='Use your browser menu to share this page.';
+});
+makeCard();
+</script>
+</body>
+</html>
