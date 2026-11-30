@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -40,6 +41,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .boards .panel{margin:0}
 h2{font-size:17px;margin:0 0 10px;color:#ff4656}
+h3{font-size:14px;margin:12px 0 7px}
 ol,ul{padding-left:22px;margin:0}
 li{padding:3px 0;color:#eee}
 .muted{color:var(--muted);font-size:12px}
@@ -72,7 +74,7 @@ li{padding:3px 0;color:#eee}
       <button class="primary" id="createBtn">Create Room</button>
     </div>
   </div>
-  <p class="muted">Usernames must be unique. A room stays active while players are connected; inactive players time out after about 90 seconds.</p>
+  <p class="muted">Usernames must be unique. Inactive players time out after about 5 minutes.</p>
 </section>
 
 <section id="game">
@@ -102,9 +104,19 @@ li{padding:3px 0;color:#eee}
       <ol id="globalWins"><li class="muted">No wins yet</li></ol>
     </section>
   </div>
+
+  <section id="moderatorPanel" class="panel" style="display:none">
+    <h2>♛ Moderator Controls</h2>
+    <p class="muted">Moderator access is restricted by the game server.</p>
+    <h3>Active Players</h3>
+    <ul id="moderatorPlayers"></ul>
+    <h3>Banned Players</h3>
+    <ul id="bannedPlayers"></ul>
+  </section>
 </section>
+
 <div id="message" role="status" aria-live="polite"></div>
-<p class="small">Your game session is saved in this browser. If you close the page, your room spot expires after about 90 seconds unless you return.</p>
+<p class="small">Your game session is saved in this browser. If you close the page, your room spot expires after about 5 minutes unless you return.</p>
 </main>
 
 <script>
@@ -169,7 +181,7 @@ li{padding:3px 0;color:#eee}
     let { data: { session: authSession } } = await supabase.auth.getSession();
     if (!authSession) {
       const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) throw new Error("Could not start a player session. In Supabase, enable Anonymous Sign-Ins under Authentication → Providers. " + error.message);
+      if (error) throw new Error("Could not start a player session. Enable Anonymous Sign-Ins in Supabase Authentication settings. " + error.message);
       authSession = data.session;
     }
     if (!authSession) throw new Error("Could not create a sign-in session. Please refresh and try again.");
@@ -182,7 +194,12 @@ li{padding:3px 0;color:#eee}
     });
     if (error) {
       let detail = error.message || "Request failed.";
-      try { if (error.context) { const body = await error.context.json(); if (body.error) detail = body.error; } } catch (_) {}
+      try {
+        if (error.context) {
+          const body = await error.context.json();
+          if (body.error) detail = body.error;
+        }
+      } catch (_) {}
       throw new Error(detail);
     }
     if (data && data.error) throw new Error(data.error);
@@ -192,8 +209,14 @@ li{padding:3px 0;color:#eee}
   async function enterRoom(action) {
     const username = $("username").value.trim().replace(/\s+/g," ");
     const code = $("roomCode").value.trim().toUpperCase();
-    if (!username || username.length>24) { say("Enter a username between 1 and 24 characters.", true); return; }
-    if (action==="join" && code.length!==6) { say("Enter the 6-character room code.", true); return; }
+    if (!username || username.length>24) {
+      say("Enter a username between 1 and 24 characters.", true);
+      return;
+    }
+    if (action==="join" && code.length!==6) {
+      say("Enter the 6-character room code.", true);
+      return;
+    }
 
     $("createBtn").disabled = $("joinBtn").disabled = true;
     say("Connecting…");
@@ -255,14 +278,13 @@ li{padding:3px 0;color:#eee}
       }
     } catch (error) {
       say(error.message || "Could not save that square.", true);
-      // Keep the local card responsive; next successful mark syncs the full mark set.
     } finally {
       boardBusy = false;
       renderBoard();
     }
   }
 
-  function fillList(id, items, emptyText, ordered=false) {
+  function fillList(id, items, emptyText) {
     const list = $(id);
     list.innerHTML = "";
     if (!items || !items.length) {
@@ -287,8 +309,86 @@ li{padding:3px 0;color:#eee}
       fillList("activePlayers", data.active, "No active players yet");
       fillList("roomWins", data.room, "No wins yet");
       fillList("globalWins", data.global, "No wins yet");
+      await refreshModeratorPanel(data);
     } catch (error) {
       say(error.message || "Could not refresh leaderboards.", true);
+    }
+  }
+
+  async function refreshModeratorPanel(data) {
+    const panel = $("moderatorPanel");
+    panel.style.display = data.is_admin ? "block" : "none";
+    if (!data.is_admin) return;
+
+    const players = $("moderatorPlayers");
+    const banned = $("bannedPlayers");
+    players.innerHTML = "";
+    banned.innerHTML = "";
+
+    (data.active || []).forEach(player => {
+      if (!player.user_id) return;
+      const li = document.createElement("li");
+      li.appendChild(document.createTextNode(player.username + " "));
+
+      const kick = document.createElement("button");
+      kick.textContent = "Kick";
+      kick.className = "danger";
+      kick.style.margin = "4px";
+      kick.addEventListener("click", () =>
+        moderatePlayer(player.user_id, player.username, "kick")
+      );
+
+      const ban = document.createElement("button");
+      ban.textContent = "Ban";
+      ban.className = "primary";
+      ban.style.margin = "4px";
+      ban.addEventListener("click", () =>
+        moderatePlayer(player.user_id, player.username, "ban")
+      );
+
+      li.append(kick, ban);
+      players.appendChild(li);
+    });
+
+    if (!players.children.length) players.textContent = "No active players.";
+
+    (data.bans || []).forEach(player => {
+      const li = document.createElement("li");
+      li.appendChild(document.createTextNode(player.username + " "));
+
+      const unban = document.createElement("button");
+      unban.textContent = "Unban";
+      unban.className = "secondary";
+      unban.style.margin = "4px";
+      unban.addEventListener("click", () =>
+        moderatePlayer(player.user_id, player.username, "unban")
+      );
+
+      li.appendChild(unban);
+      banned.appendChild(li);
+    });
+
+    if (!banned.children.length) banned.textContent = "No banned players.";
+  }
+
+  async function moderatePlayer(targetId, username, mode) {
+    if (!session) return;
+    if (!confirm(mode.toUpperCase() + " " + username + "?")) return;
+
+    let reason = "";
+    if (mode === "ban") reason = prompt("Reason for ban (optional):") || "";
+
+    try {
+      await callGame("moderate", {
+        room_id: session.room.id,
+        target_user_id: targetId,
+        mode,
+        reason
+      });
+      say(username + " — " + mode + " successful.");
+      await refreshLeaderboards();
+    } catch (error) {
+      say(error.message || "Moderation action failed.", true);
     }
   }
 
@@ -307,6 +407,7 @@ li{padding:3px 0;color:#eee}
     stopHeartbeat();
     heartbeatTimer = setInterval(heartbeat, 25000);
   }
+
   function stopHeartbeat() {
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = null;
@@ -315,7 +416,9 @@ li{padding:3px 0;color:#eee}
   async function leaveRoom() {
     if (!session) return;
     stopHeartbeat();
-    try { await callGame("leave", { room_id: session.room.id }); } catch (_) {}
+    try {
+      await callGame("leave", { room_id: session.room.id });
+    } catch (_) {}
     session = null;
     localStorage.removeItem(STORAGE_KEY);
     $("game").style.display = "none";
@@ -326,7 +429,9 @@ li{padding:3px 0;color:#eee}
 
   async function resumeSavedRoom() {
     let saved;
-    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch (_) {}
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    } catch (_) {}
     if (!saved || !saved.room || !saved.card || saved.card.length!==25) return;
     try {
       await ensureSignedIn();
@@ -349,17 +454,21 @@ li{padding:3px 0;color:#eee}
   $("createBtn").addEventListener("click", () => enterRoom("create"));
   $("joinBtn").addEventListener("click", () => enterRoom("join"));
   $("leaveBtn").addEventListener("click", leaveRoom);
+
   $("copyCodeBtn").addEventListener("click", async () => {
     if (!session) return;
     try {
       await navigator.clipboard.writeText(session.room.room_code);
       say("Room code copied.");
-    } catch (_) { say("Your room code is " + session.room.room_code); }
+    } catch (_) {
+      say("Your room code is " + session.room.room_code);
+    }
   });
 
-  window.addEventListener("pagehide", () => {
-    // The server removes inactive players after the heartbeat timeout.
-    stopHeartbeat();
+  window.addEventListener("pagehide", () => stopHeartbeat());
+
+  window.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && session) heartbeat();
   });
 
   resumeSavedRoom();
