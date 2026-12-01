@@ -34,9 +34,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--red);border:5px solid var(--red);border-radius:12px;overflow:hidden;box-shadow:0 8px 22px #0009}
 .cell{background:#fff;color:#111;min-height:clamp(62px,14vw,112px);padding:5px 3px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(9px,2.4vw,15px);line-height:1.13;overflow-wrap:anywhere;cursor:pointer;position:relative;user-select:none}
 .cell.marked{background:#ffdce0;color:#79000a}
-.cell.marked:after{content:"âœ“";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
+.cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
 .cell.free{background:#111;color:#fff;border:2px solid #fff;font-size:clamp(13px,3.3vw,19px);letter-spacing:1px;cursor:default}
-.cell.free:before{content:"â™›";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
+.cell.free:before{content:"♛";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
 .status{text-align:center;min-height:30px;font-size:20px;font-weight:950;color:#ff4252;margin:12px 0 4px}
 .boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .boards .panel{margin:0}
@@ -52,8 +52,8 @@ li{padding:3px 0;color:#eee}
 .chat-panel{padding:0;overflow:hidden}
 .chat-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .chat-panel summary::-webkit-details-marker{display:none}
-.chat-panel summary:after{content:"ï¼‹";font-size:20px;color:#fff}
-.chat-panel[open] summary:after{content:"âˆ’"}
+.chat-panel summary:after{content:"＋";font-size:20px;color:#fff}
+.chat-panel[open] summary:after{content:"−"}
 .chat-content{padding:0 14px 14px}
 .chat-feed{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;padding:8px;background:#121212;border:1px solid #444;border-radius:10px}
 .chat-entry{background:#252525;border:1px solid #3d3d3d;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere}
@@ -70,8 +70,8 @@ li{padding:3px 0;color:#eee}
 .rules-panel{padding:0;overflow:hidden}
 .rules-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rules-panel summary::-webkit-details-marker{display:none}
-.rules-panel summary:after{content:"ï¼‹";font-size:20px;color:#fff}
-.rules-panel[open] summary:after{content:"âˆ’"}
+.rules-panel summary:after{content:"＋";font-size:20px;color:#fff}
+.rules-panel[open] summary:after{content:"−"}
 .rules-content{padding:0 16px 16px;line-height:1.45}
 .rules-content h3{color:#ff7b86}
 .rules-content li{padding:4px 0}
@@ -163,15 +163,15 @@ button{min-height:42px;touch-action:manipulation}
 </head>
 <body>
 <div id="appSplash" class="splash" role="status" aria-label="Loading RED MENACE BINGO">
-  <div class="splash-crown" aria-hidden="true">â™›</div>
+  <div class="splash-crown" aria-hidden="true">♛</div>
   <div class="splash-title">RED MENACE</div>
   <div class="splash-sub">B I N G O</div>
   <div class="splash-track" aria-hidden="true"></div>
-  <p class="splash-caption">Getting your game readyâ€¦</p>
+  <p class="splash-caption">Getting your game ready…</p>
 </div>
 <main>
 <header>
-  <div class="crown">â™› â™› â™›</div>
+  <div class="crown">♛ ♛ ♛</div>
   <h1>RED MENACE</h1>
   <div class="sub">B I N G O</div>
 </header>
@@ -200,7 +200,7 @@ button{min-height:42px;touch-action:manipulation}
 <section id="game">
   <div class="panel roombar">
     <div>
-      <div class="muted">ROOM CODE â€” SHARE THIS WITH PLAYERS</div>
+      <div class="muted">ROOM CODE — SHARE THIS WITH PLAYERS</div>
       <div class="roomcode" id="roomCodeDisplay">------</div>
     </div>
     <div class="controls" style="margin:0">
@@ -210,42 +210,42 @@ button{min-height:42px;touch-action:manipulation}
   </div>
 
   <nav id="gameNav" class="game-nav" aria-label="Game navigation">
-    <button type="button" class="app-tab active" data-view="playView"><span class="tab-icon" aria-hidden="true">â™›</span><span>Play</span></button>
-    <button type="button" class="app-tab" data-view="scoresView"><span class="tab-icon" aria-hidden="true">ðŸ†</span><span>Scores</span></button>
-    <button type="button" class="app-tab" data-view="chatView"><span class="tab-icon" aria-hidden="true">ðŸ’¬</span><span>Room</span></button>
-    <button type="button" class="app-tab" id="adminTab" data-view="adminView" hidden><span class="tab-icon" aria-hidden="true">âš™</span><span>Admin</span></button>
-    <button type="button" class="app-tab" id="adminDashboardTab"><span class="tab-icon" aria-hidden="true">â–¤</span><span>Dashboard</span></button>
+    <button type="button" class="app-tab active" data-view="playView"><span class="tab-icon" aria-hidden="true">♛</span><span>Play</span></button>
+    <button type="button" class="app-tab" data-view="scoresView"><span class="tab-icon" aria-hidden="true">🏆</span><span>Scores</span></button>
+    <button type="button" class="app-tab" data-view="chatView"><span class="tab-icon" aria-hidden="true">💬</span><span>Room</span></button>
+    <button type="button" class="app-tab" id="adminTab" data-view="adminView" hidden><span class="tab-icon" aria-hidden="true">⚙</span><span>Admin</span></button>
+    <button type="button" class="app-tab" id="adminDashboardTab"><span class="tab-icon" aria-hidden="true">▤</span><span>Dashboard</span></button>
   </nav>
 
   <section id="playView" class="app-view is-active">
   <!-- Room rules, positioned above the Bingo card -->
   <details class="panel rules-panel" id="rulesPanel">
-    <summary><span>ðŸ“¢ Room Rules &amp; Info</span><span class="muted">Please read before playing</span></summary>
+    <summary><span>📢 Room Rules &amp; Info</span><span class="muted">Please read before playing</span></summary>
     <div class="rules-content">
       <p><strong>Welcome to Red Menace Bingo!</strong></p>
-      <h3>ðŸš¨ Rule #1</h3>
-      <p class="rule-one"><strong>Heidi must not know. Any violators will be banned. ðŸ¤«</strong></p>
-      <h3>ðŸŽ¯ How to Play</h3>
+      <h3>🚨 Rule #1</h3>
+      <p class="rule-one"><strong>Heidi must not know. Any violators will be banned. 🤫</strong></p>
+      <h3>🎯 How to Play</h3>
       <ol>
         <li>Each player gets their own Bingo card.</li>
         <li>Mark a square when the phrase or event happens.</li>
         <li>The FREE SPACE is already marked.</li>
-        <li>Get five marked squares in a row â€” horizontally, vertically, or diagonally â€” to win!</li>
+        <li>Get five marked squares in a row — horizontally, vertically, or diagonally — to win!</li>
       </ol>
-      <h3>ðŸ“‹ Room Rules</h3>
+      <h3>📋 Room Rules</h3>
       <ul>
         <li>Keep it fair: no cheating, fake claims, or marking squares that have not happened.</li>
         <li>Be respectful. Keep things fun and do not harass or target other players.</li>
         <li>Do not spam the room chat.</li>
         <li>Respect the moderator's reasonable decisions.</li>
       </ul>
-      <h3>ðŸ”„ Daily Reset</h3>
+      <h3>🔄 Daily Reset</h3>
       <ul>
         <li>Cards reset every day at 6:00 PM Eastern Time.</li>
         <li>Everyone gets a fresh card and marked squares are cleared.</li>
         <li>Round wins reset; all-time wins are saved.</li>
       </ul>
-      <h3>ðŸ† Winning</h3>
+      <h3>🏆 Winning</h3>
       <ul><li>Call out your Bingo in the room. Valid wins are recorded on the leaderboard.</li></ul>
       <p><strong>Have fun. Don't be weird. Good luck!</strong></p>
     </div>
@@ -266,7 +266,7 @@ button{min-height:42px;touch-action:manipulation}
         <div class="muted">Open the board to load recent messages.</div>
       </div>
       <form class="chat-compose" id="chatForm">
-        <textarea id="chatInput" maxlength="240" rows="2" placeholder="Call something outâ€¦"></textarea>
+        <textarea id="chatInput" maxlength="240" rows="2" placeholder="Call something out…"></textarea>
         <button class="primary" id="chatSendBtn" type="submit">Send</button>
       </form>
       <p class="chat-hint">Up to 240 characters. Messages are visible to players in this room. Mark your bingo card separately.</p>
@@ -278,7 +278,7 @@ button{min-height:42px;touch-action:manipulation}
   <div class="boards">
     <section class="panel">
       <h2>Players in This Room</h2>
-      <ul id="activePlayers"><li class="muted">Loadingâ€¦</li></ul>
+      <ul id="activePlayers"><li class="muted">Loading…</li></ul>
     </section>
     <section class="panel">
       <h2>Round Wins</h2>
@@ -295,7 +295,7 @@ button{min-height:42px;touch-action:manipulation}
     <div class="admin-header">
       <h2>Admin Center</h2>
       <p>Live game activity and room moderation</p>
-      <span class="admin-health"><span class="health-dot" aria-hidden="true"></span><span id="adminConnection">Checking game serviceâ€¦</span></span>
+      <span class="admin-health"><span class="health-dot" aria-hidden="true"></span><span id="adminConnection">Checking game service…</span></span>
     </div>
     <div class="admin-subnav" role="tablist" aria-label="Admin pages">
       <button type="button" class="active" data-admin-view="adminOverviewView" role="tab" aria-selected="true">Status</button>
@@ -304,16 +304,16 @@ button{min-height:42px;touch-action:manipulation}
     </div>
     <section id="adminOverviewView" class="admin-view">
       <div class="admin-stats">
-        <div class="admin-stat"><strong id="adminActiveCount">â€”</strong><span>Players active</span></div>
-        <div class="admin-stat"><strong id="adminRoundWins">â€”</strong><span>Wins this round</span></div>
-        <div class="admin-stat"><strong id="adminGlobalWins">â€”</strong><span>All-time wins shown</span></div>
+        <div class="admin-stat"><strong id="adminActiveCount">—</strong><span>Players active</span></div>
+        <div class="admin-stat"><strong id="adminRoundWins">—</strong><span>Wins this round</span></div>
+        <div class="admin-stat"><strong id="adminGlobalWins">—</strong><span>All-time wins shown</span></div>
       </div>
       <p id="adminLastRefresh" class="muted">Counts appear after live game data loads.</p>
       <button id="adminRefreshBtn" type="button" class="secondary">Refresh live data</button>
     </section>
     <section id="adminPlayersView" class="admin-view" hidden>
   <section id="moderatorPanel" class="panel" style="display:none">
-    <h2>â™› Moderator Controls</h2>
+    <h2>♛ Moderator Controls</h2>
     <p class="muted">Moderator access is restricted by the game server.</p>
     <h3>Active Players</h3>
     <ul id="moderatorPlayers"></ul>
@@ -459,7 +459,7 @@ button{min-height:42px;touch-action:manipulation}
     }
 
     $("createBtn").disabled = $("joinBtn").disabled = true;
-    say("Connectingâ€¦");
+    say("Connecting…");
 
     try {
       await ensureSignedIn();
@@ -513,7 +513,7 @@ button{min-height:42px;touch-action:manipulation}
       board.appendChild(button);
     });
 
-    $("status").textContent = bingo(marks) ? "â™› BINGO! â™›" : "";
+    $("status").textContent = bingo(marks) ? "♛ BINGO! ♛" : "";
   }
 
   async function toggleMark(index) {
@@ -534,7 +534,7 @@ button{min-height:42px;touch-action:manipulation}
       });
 
       if (result.won) {
-        $("status").textContent = "â™› BINGO! WIN RECORDED! â™›";
+        $("status").textContent = "♛ BINGO! WIN RECORDED! ♛";
         await refreshLeaderboards();
       }
     } catch (error) {
@@ -564,7 +564,7 @@ button{min-height:42px;touch-action:manipulation}
       if (typeof item === "string") {
         li.textContent = item;
       } else {
-        li.textContent = `${item.username} â€” ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
+        li.textContent = `${item.username} — ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
       }
       list.appendChild(li);
     });
@@ -850,21 +850,21 @@ button{min-height:42px;touch-action:manipulation}
 
         const details = item.details || {};
         const square = Number.isInteger(item.square_index)
-          ? " Â· Square " + (item.square_index + 1)
+          ? " · Square " + (item.square_index + 1)
           : "";
 
         const note = details.reason
-          ? " Â· " + details.reason
+          ? " · " + details.reason
           : item.event_type === "bingo_claim"
-            ? (details.accepted ? " Â· Accepted" : " Â· Duplicate claim")
+            ? (details.accepted ? " · Accepted" : " · Duplicate claim")
             : "";
 
         li.textContent =
-          time + " Â· " +
-          (item.username || "Player") + " Â· " +
+          time + " · " +
+          (item.username || "Player") + " · " +
           (labels[item.event_type] || item.event_type) +
           square +
-          (item.square_text ? " â€” " + item.square_text : "") +
+          (item.square_text ? " — " + item.square_text : "") +
           note;
 
         list.appendChild(li);
@@ -895,7 +895,7 @@ button{min-height:42px;touch-action:manipulation}
         reason
       });
 
-      say(username + " â€” " + mode + " successful.");
+      say(username + " — " + mode + " successful.");
       await refreshLeaderboards();
     } catch (error) {
       say(error.message || "Moderation action failed.",true);
