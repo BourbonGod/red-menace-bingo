@@ -109,11 +109,13 @@ h1{font-size:clamp(34px,10vw,56px);text-shadow:0 2px 0 #7b0716,0 6px 22px #d2183
 button{min-height:42px;touch-action:manipulation}
 .roombar{position:sticky;top:env(safe-area-inset-top);z-index:5;padding:12px 14px;border-radius:16px;background:#171518f2;backdrop-filter:blur(12px)}
 .roomcode{font-size:25px}
-.game-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#131215f2;border-top:1px solid #48363a;backdrop-filter:blur(16px)}
+.game-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#131215f2;border-top:1px solid #48363a;backdrop-filter:blur(16px)}
 .app-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:5px 3px;background:transparent;color:#aaa;font-size:11px;box-shadow:none}
 .app-tab .tab-icon{font-size:19px;line-height:1}
 .app-tab.active{color:#fff;background:#3a151b;border-radius:12px}
 .app-tab.active .tab-icon{color:#ff5365}
+.admin-entry,.game-return{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border:1px solid #65434a;border-radius:12px;color:#ffe7e9;background:#25191d;text-decoration:none;font-weight:850;font-size:13px}
+.admin-entry{margin:8px 0 0}
 .app-view{display:none;padding-bottom:88px}
 .app-view.is-active{display:block}
 .app-view[hidden]{display:none!important}
@@ -192,6 +194,7 @@ button{min-height:42px;touch-action:manipulation}
     </div>
   </div>
   <p class="muted">Usernames must be unique. Inactive players time out after about 5 minutes.</p>
+  <a class="admin-entry" href="admin/index.html">Administrator sign in</a>
 </section>
 
 <section id="game">
@@ -211,6 +214,7 @@ button{min-height:42px;touch-action:manipulation}
     <button type="button" class="app-tab" data-view="scoresView"><span class="tab-icon" aria-hidden="true">ðŸ†</span><span>Scores</span></button>
     <button type="button" class="app-tab" data-view="chatView"><span class="tab-icon" aria-hidden="true">ðŸ’¬</span><span>Room</span></button>
     <button type="button" class="app-tab" id="adminTab" data-view="adminView" hidden><span class="tab-icon" aria-hidden="true">âš™</span><span>Admin</span></button>
+    <button type="button" class="app-tab" id="adminDashboardTab"><span class="tab-icon" aria-hidden="true">â–¤</span><span>Dashboard</span></button>
   </nav>
 
   <section id="playView" class="app-view is-active">
@@ -1001,6 +1005,9 @@ button{min-height:42px;touch-action:manipulation}
 
   document.querySelectorAll("#gameNav [data-view]").forEach(tab => {
     tab.addEventListener("click",() => switchAppView(tab.dataset.view));
+  });
+  $("adminDashboardTab").addEventListener("click",() => {
+    window.location.href = "admin/index.html";
   });
 
   document.querySelectorAll(".admin-subnav [data-admin-view]").forEach(tab => {
