@@ -66,6 +66,21 @@ li{padding:3px 0;color:#eee}
 .chat-compose button{align-self:stretch}
 .chat-hint{color:#aaa;font-size:11px;margin:6px 0 0}
 
+/* Rules panel */
+.rules-panel{padding:0;overflow:hidden}
+.rules-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rules-panel summary::-webkit-details-marker{display:none}
+.rules-panel summary:after{content:"＋";font-size:20px;color:#fff}
+.rules-panel[open] summary:after{content:"−"}
+.rules-content{padding:0 16px 16px;line-height:1.45}
+.rules-content h3{color:#ff7b86}
+.rules-content li{padding:4px 0}
+.rule-one{background:#390b11;border:1px solid #a91b2a;border-radius:9px;padding:10px}
+
+/* Moderator anti-cheat activity */
+#antiCheatLog{max-height:300px;overflow:auto;padding-left:20px}
+#antiCheatLog li{border-bottom:1px solid #333;padding:7px 0;font-size:12px;overflow-wrap:anywhere}
+
 @media(max-width:650px){
   .boards{grid-template-columns:1fr}
   .formgrid{grid-template-columns:1fr}
@@ -115,10 +130,42 @@ li{padding:3px 0;color:#eee}
     </div>
   </div>
 
+  <!-- Room rules, positioned above the Bingo card -->
+  <details class="panel rules-panel" id="rulesPanel">
+    <summary><span>📢 Room Rules &amp; Info</span><span class="muted">Please read before playing</span></summary>
+    <div class="rules-content">
+      <p><strong>Welcome to Red Menace Bingo!</strong></p>
+      <h3>🚨 Rule #1</h3>
+      <p class="rule-one"><strong>Heidi must not know. Any violators will be banned. 🤫</strong></p>
+      <h3>🎯 How to Play</h3>
+      <ol>
+        <li>Each player gets their own Bingo card.</li>
+        <li>Mark a square when the phrase or event happens.</li>
+        <li>The FREE SPACE is already marked.</li>
+        <li>Get five marked squares in a row — horizontally, vertically, or diagonally — to win!</li>
+      </ol>
+      <h3>📋 Room Rules</h3>
+      <ul>
+        <li>Keep it fair: no cheating, fake claims, or marking squares that have not happened.</li>
+        <li>Be respectful. Keep things fun and do not harass or target other players.</li>
+        <li>Do not spam the room chat.</li>
+        <li>Respect the moderator's reasonable decisions.</li>
+      </ul>
+      <h3>🔄 Daily Reset</h3>
+      <ul>
+        <li>Cards reset every day at 6:00 PM Eastern Time.</li>
+        <li>Everyone gets a fresh card and marked squares are cleared.</li>
+        <li>Round wins reset; all-time wins are saved.</li>
+      </ul>
+      <h3>🏆 Winning</h3>
+      <ul><li>Call out your Bingo in the room. Valid wins are recorded on the leaderboard.</li></ul>
+      <p><strong>Have fun. Don't be weird. Good luck!</strong></p>
+    </div>
+  </details>
+
   <div id="board" aria-label="Bingo card"></div>
   <div class="status" id="status" aria-live="polite"></div>
 
-  <!-- Collapsible message board. It does not control bingo card marking. -->
   <details class="panel chat-panel" id="messageBoard">
     <summary>
       <span>Room Message Board</span>
@@ -158,6 +205,10 @@ li{padding:3px 0;color:#eee}
     <ul id="moderatorPlayers"></ul>
     <h3>Banned Players</h3>
     <ul id="bannedPlayers"></ul>
+    <h3>Anti-Cheat Activity</h3>
+    <p class="muted">Private server records of square changes, rejected requests, and Bingo claims. Latest 100 events.</p>
+    <button id="refreshAntiCheatBtn" class="secondary" type="button">Refresh Activity</button>
+    <ul id="antiCheatLog"><li class="muted">No activity loaded yet.</li></ul>
   </section>
 </section>
 
@@ -187,7 +238,6 @@ li{padding:3px 0;color:#eee}
   let heartbeatTimer = null;
   let boardBusy = false;
 
-  // Message board state
   let messagePollTimer = null;
   let isAdmin = false;
   let messageRequestBusy = false;
@@ -299,6 +349,9 @@ li{padding:3px 0;color:#eee}
         ...(action==="join" ? {code} : {})
       });
 
+      if (Array.isArray(result.card) && result.card.length === 25) card = result.card;
+      marks = new Set(Array.isArray(result.marks) ? result.marks : [12]);
+      marks.add(12);
       session = { room: result.room, username };
       saveSession();
       showGame();
@@ -343,6 +396,7 @@ li{padding:3px 0;color:#eee}
   async function toggleMark(index) {
     if (!session || boardBusy) return;
 
+    const previousMarks = new Set(marks);
     if (marks.has(index)) marks.delete(index);
     else marks.add(index);
 
@@ -361,6 +415,8 @@ li{padding:3px 0;color:#eee}
         await refreshLeaderboards();
       }
     } catch (error) {
+      marks = previousMarks;
+      saveSession();
       say(error.message || "Could not save that square.", true);
     } finally {
       boardBusy = false;
@@ -424,7 +480,6 @@ li{padding:3px 0;color:#eee}
 
       meta.append(name,time);
 
-      // Only the designated moderator sees message-removal controls.
       if (isAdmin) {
         const remove = document.createElement("button");
         remove.type = "button";
@@ -531,26 +586,17 @@ li{padding:3px 0;color:#eee}
       fillList("roomWins",data.room,"No wins yet");
       fillList("globalWins",data.global,"No wins yet");
 
-      // When the server starts a new round, load this player's new card.
-      if (data.round_id && data.round_id !== session.room.round_id) {
-        session.room.round_id = data.round_id;
+      // Keep the browser display synchronized with the server's saved card and marks.
+      const roundChanged = !!data.round_id && data.round_id !== session.room.round_id;
+      if (data.round_id) session.room.round_id = data.round_id;
 
-        if (Array.isArray(data.your_card) && data.your_card.length===25) {
-          card = data.your_card;
-          marks = new Set(
-            Array.isArray(data.your_marks) ? data.your_marks : [12]
-          );
-          marks.add(12);
-          saveSession();
-          renderBoard();
-          say("New round started! Your card has been reset.");
-        }
-      }
-
-      // Initialize the local round ID if it was missing.
-      if (data.round_id && !session.room.round_id) {
-        session.room.round_id = data.round_id;
+      if (!boardBusy && Array.isArray(data.your_card) && data.your_card.length === 25) {
+        card = data.your_card;
+        marks = new Set(Array.isArray(data.your_marks) ? data.your_marks : [12]);
+        marks.add(12);
         saveSession();
+        renderBoard();
+        if (roundChanged) say("New round started! Your card has been reset.");
       }
 
       await refreshModeratorPanel(data);
@@ -620,6 +666,71 @@ li{padding:3px 0;color:#eee}
 
     if (!banned.children.length) {
       banned.textContent = "No banned players.";
+    }
+
+    await refreshAntiCheatLog();
+  }
+
+  async function refreshAntiCheatLog() {
+    if (!session || !isAdmin) return;
+
+    const list = $("antiCheatLog");
+    list.innerHTML = "";
+
+    try {
+      const data = await callGame("anti_cheat_logs", {
+        room_id: session.room.id
+      });
+
+      if (!data.logs || !data.logs.length) {
+        const empty = document.createElement("li");
+        empty.className = "muted";
+        empty.textContent = "No anti-cheat activity recorded yet.";
+        list.appendChild(empty);
+        return;
+      }
+
+      data.logs.forEach(item => {
+        const li = document.createElement("li");
+        const date = new Date(item.created_at);
+        const time = Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+
+        const labels = {
+          square_marked: "Marked square",
+          square_unmarked: "Unmarked square",
+          bingo_claim: "Bingo claim",
+          invalid_marks_payload: "Rejected invalid marks request",
+          invalid_square_rejected: "Rejected invalid square",
+          multi_square_change_rejected: "Rejected multi-square change"
+        };
+
+        const details = item.details || {};
+        const square = Number.isInteger(item.square_index)
+          ? " · Square " + (item.square_index + 1)
+          : "";
+
+        const note = details.reason
+          ? " · " + details.reason
+          : item.event_type === "bingo_claim"
+            ? (details.accepted ? " · Accepted" : " · Duplicate claim")
+            : "";
+
+        li.textContent =
+          time + " · " +
+          (item.username || "Player") + " · " +
+          (labels[item.event_type] || item.event_type) +
+          square +
+          (item.square_text ? " — " + item.square_text : "") +
+          note;
+
+        list.appendChild(li);
+      });
+
+    } catch (error) {
+      const li = document.createElement("li");
+      li.className = "muted";
+      li.textContent = "Could not load anti-cheat activity: " + (error.message || "Unknown error");
+      list.appendChild(li);
     }
   }
 
@@ -744,6 +855,7 @@ li{padding:3px 0;color:#eee}
   });
 
   $("chatForm").addEventListener("submit",sendMessage);
+  $("refreshAntiCheatBtn").addEventListener("click",refreshAntiCheatLog);
 
   $("createBtn").addEventListener("click",() => enterRoom("create"));
   $("joinBtn").addEventListener("click",() => enterRoom("join"));
