@@ -34,9 +34,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--red);border:5px solid var(--red);border-radius:12px;overflow:hidden;box-shadow:0 8px 22px #0009}
 .cell{background:#fff;color:#111;min-height:clamp(62px,14vw,112px);padding:5px 3px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(9px,2.4vw,15px);line-height:1.13;overflow-wrap:anywhere;cursor:pointer;position:relative;user-select:none}
 .cell.marked{background:#ffdce0;color:#79000a}
-.cell.marked:after{content:"✓";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
+.cell.marked:after{content:"âœ“";position:absolute;right:4px;top:1px;color:var(--red);font-size:20px;font-weight:1000}
 .cell.free{background:#111;color:#fff;border:2px solid #fff;font-size:clamp(13px,3.3vw,19px);letter-spacing:1px;cursor:default}
-.cell.free:before{content:"♛";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
+.cell.free:before{content:"â™›";display:block;color:#ff3345;font-size:20px;position:absolute;top:3px}
 .status{text-align:center;min-height:30px;font-size:20px;font-weight:950;color:#ff4252;margin:12px 0 4px}
 .boards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .boards .panel{margin:0}
@@ -52,8 +52,8 @@ li{padding:3px 0;color:#eee}
 .chat-panel{padding:0;overflow:hidden}
 .chat-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .chat-panel summary::-webkit-details-marker{display:none}
-.chat-panel summary:after{content:"＋";font-size:20px;color:#fff}
-.chat-panel[open] summary:after{content:"−"}
+.chat-panel summary:after{content:"ï¼‹";font-size:20px;color:#fff}
+.chat-panel[open] summary:after{content:"âˆ’"}
 .chat-content{padding:0 14px 14px}
 .chat-feed{display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;padding:8px;background:#121212;border:1px solid #444;border-radius:10px}
 .chat-entry{background:#252525;border:1px solid #3d3d3d;border-radius:9px;padding:8px 10px;overflow-wrap:anywhere}
@@ -70,8 +70,8 @@ li{padding:3px 0;color:#eee}
 .rules-panel{padding:0;overflow:hidden}
 .rules-panel summary{cursor:pointer;list-style:none;padding:14px;font-weight:950;color:#ff4656;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rules-panel summary::-webkit-details-marker{display:none}
-.rules-panel summary:after{content:"＋";font-size:20px;color:#fff}
-.rules-panel[open] summary:after{content:"−"}
+.rules-panel summary:after{content:"ï¼‹";font-size:20px;color:#fff}
+.rules-panel[open] summary:after{content:"âˆ’"}
 .rules-content{padding:0 16px 16px;line-height:1.45}
 .rules-content h3{color:#ff7b86}
 .rules-content li{padding:4px 0}
@@ -88,12 +88,88 @@ li{padding:3px 0;color:#eee}
   .chat-compose{flex-direction:column}
   .chat-compose button{width:100%}
 }
+
+/* Capacitor mobile app shell */
+:root{color-scheme:dark;--red:#e11d32;--accent:#ff5969;--panel:#19191c;--line:#3b3032}
+html{min-height:100%;background:#101012}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#57121b 0,#211014 32%,#101012 68%);overscroll-behavior-y:none}
+main{max-width:720px;min-height:100vh;padding:calc(12px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom))}
+header{padding:12px 4px 18px}
+.crown{font-size:32px;filter:drop-shadow(0 2px 6px #d51b35)}
+h1{font-size:clamp(34px,10vw,56px);text-shadow:0 2px 0 #7b0716,0 6px 22px #d2183140}
+.sub{color:#f4e8e9;letter-spacing:8px}
+.panel{background:linear-gradient(150deg,#211d20,#151518 65%);border-color:#49383b;box-shadow:0 12px 30px #0005}
+.instructions{font-size:14px;line-height:1.5;color:#eadfe0}
+#lobby{padding:18px;border-radius:20px}
+#lobby input,#chatInput{background:#f6f3f3;color:#171416;border:2px solid #f6f3f3;min-height:48px}
+#lobby input:focus,#chatInput:focus{outline:3px solid #fa7180;outline-offset:2px}
+#lobby .controls{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lobby .controls button{min-height:50px}
+.primary{background:linear-gradient(180deg,#f0273e,#b70e22);box-shadow:0 4px 0 #670a17,0 8px 18px #e11d3233}
+button{min-height:42px;touch-action:manipulation}
+.roombar{position:sticky;top:env(safe-area-inset-top);z-index:5;padding:12px 14px;border-radius:16px;background:#171518f2;backdrop-filter:blur(12px)}
+.roomcode{font-size:25px}
+.game-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#131215f2;border-top:1px solid #48363a;backdrop-filter:blur(16px)}
+.app-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:5px 3px;background:transparent;color:#aaa;font-size:11px;box-shadow:none}
+.app-tab .tab-icon{font-size:19px;line-height:1}
+.app-tab.active{color:#fff;background:#3a151b;border-radius:12px}
+.app-tab.active .tab-icon{color:#ff5365}
+.app-view{display:none;padding-bottom:88px}
+.app-view.is-active{display:block}
+.app-view[hidden]{display:none!important}
+.play-heading{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 8px;color:#f2e8e9;font-weight:900;letter-spacing:.08em;font-size:12px}
+#board{gap:3px;border-width:4px;border-radius:14px;box-shadow:0 14px 32px #0008}
+.cell{min-height:clamp(56px,17vw,86px);padding:5px 3px;font-size:clamp(10px,3.05vw,14px);border-radius:3px}
+.status{font-size:17px;line-height:1.3}
+.boards{grid-template-columns:1fr;gap:8px}
+.boards .panel{border-radius:16px}
+.chat-panel,.rules-panel{border-radius:16px}
+.chat-feed{max-height:45vh}
+#message{position:sticky;bottom:80px;z-index:4;padding:0 8px}
+#moderatorPanel{border-color:#7b2631}
+.admin-header{padding:14px;border-radius:18px;background:linear-gradient(135deg,#3b1119,#21171b);border:1px solid #682330;margin:12px 0}
+.admin-header h2{margin:0 0 4px;color:#fff;font-size:22px}
+.admin-header p{margin:0;color:#d7c7ca;font-size:12px}
+.admin-health{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:999px;background:#202820;color:#b9f3c5;font-weight:800;font-size:11px;margin-top:10px}
+.health-dot{width:8px;height:8px;border-radius:50%;background:#51d276;box-shadow:0 0 10px #51d276}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.admin-stat{padding:12px 8px;background:#181619;border:1px solid #49383b;border-radius:14px;text-align:center}
+.admin-stat strong{display:block;font-size:22px;color:#fff}
+.admin-stat span{display:block;color:#bcaeb0;font-size:10px;margin-top:2px}
+.admin-subnav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.admin-subnav button{padding:9px 4px;min-height:40px;background:#211d20;color:#bcaeb0;border:1px solid #49383b;font-size:11px}
+.admin-subnav button.active{background:#5a1621;color:#fff;border-color:#b62b3b}
+.admin-view[hidden]{display:none!important}
+.account-limit{border:1px dashed #71545a;border-radius:14px;padding:12px;color:#cbbfc1;font-size:12px;line-height:1.45}
+.splash{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 40%,#461019,#170d10 60%,#0d0d0f);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;transition:opacity .35s ease,visibility .35s ease}
+.splash.splash-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.splash-crown{font-size:48px;color:#fa334a;animation:splash-pulse 1.15s ease-in-out infinite}
+.splash-title{margin:8px 0 0;color:#ff344b;font-weight:1000;letter-spacing:-1px;font-size:clamp(36px,11vw,52px);text-shadow:0 4px 0 #760b19}
+.splash-sub{margin:4px 0 24px;letter-spacing:8px;font-weight:850;color:#fff}
+.splash-track{width:min(230px,65vw);height:5px;border-radius:8px;background:#472026;overflow:hidden}
+.splash-track:after{content:"";display:block;width:40%;height:100%;border-radius:8px;background:#fa334a;animation:splash-load 1.2s ease-in-out infinite}
+.splash-caption{color:#cdbfc1;font-size:12px;margin:12px 0 0}
+@keyframes splash-pulse{50%{transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 0 14px #f32640)}}
+@keyframes splash-load{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+@media(min-width:700px){
+  .game-nav{position:sticky;top:72px;border:1px solid #49383b;border-radius:16px;margin:10px 0 16px;padding:8px;}
+  .app-view{padding-bottom:16px}
+  .roombar{top:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
+<div id="appSplash" class="splash" role="status" aria-label="Loading RED MENACE BINGO">
+  <div class="splash-crown" aria-hidden="true">â™›</div>
+  <div class="splash-title">RED MENACE</div>
+  <div class="splash-sub">B I N G O</div>
+  <div class="splash-track" aria-hidden="true"></div>
+  <p class="splash-caption">Getting your game readyâ€¦</p>
+</div>
 <main>
 <header>
-  <div class="crown">♛ ♛ ♛</div>
+  <div class="crown">â™› â™› â™›</div>
   <h1>RED MENACE</h1>
   <div class="sub">B I N G O</div>
 </header>
@@ -121,7 +197,7 @@ li{padding:3px 0;color:#eee}
 <section id="game">
   <div class="panel roombar">
     <div>
-      <div class="muted">ROOM CODE — SHARE THIS WITH PLAYERS</div>
+      <div class="muted">ROOM CODE â€” SHARE THIS WITH PLAYERS</div>
       <div class="roomcode" id="roomCodeDisplay">------</div>
     </div>
     <div class="controls" style="margin:0">
@@ -130,34 +206,42 @@ li{padding:3px 0;color:#eee}
     </div>
   </div>
 
+  <nav id="gameNav" class="game-nav" aria-label="Game navigation">
+    <button type="button" class="app-tab active" data-view="playView"><span class="tab-icon" aria-hidden="true">â™›</span><span>Play</span></button>
+    <button type="button" class="app-tab" data-view="scoresView"><span class="tab-icon" aria-hidden="true">ðŸ†</span><span>Scores</span></button>
+    <button type="button" class="app-tab" data-view="chatView"><span class="tab-icon" aria-hidden="true">ðŸ’¬</span><span>Room</span></button>
+    <button type="button" class="app-tab" id="adminTab" data-view="adminView" hidden><span class="tab-icon" aria-hidden="true">âš™</span><span>Admin</span></button>
+  </nav>
+
+  <section id="playView" class="app-view is-active">
   <!-- Room rules, positioned above the Bingo card -->
   <details class="panel rules-panel" id="rulesPanel">
-    <summary><span>📢 Room Rules &amp; Info</span><span class="muted">Please read before playing</span></summary>
+    <summary><span>ðŸ“¢ Room Rules &amp; Info</span><span class="muted">Please read before playing</span></summary>
     <div class="rules-content">
       <p><strong>Welcome to Red Menace Bingo!</strong></p>
-      <h3>🚨 Rule #1</h3>
-      <p class="rule-one"><strong>Heidi must not know. Any violators will be banned. 🤫</strong></p>
-      <h3>🎯 How to Play</h3>
+      <h3>ðŸš¨ Rule #1</h3>
+      <p class="rule-one"><strong>Heidi must not know. Any violators will be banned. ðŸ¤«</strong></p>
+      <h3>ðŸŽ¯ How to Play</h3>
       <ol>
         <li>Each player gets their own Bingo card.</li>
         <li>Mark a square when the phrase or event happens.</li>
         <li>The FREE SPACE is already marked.</li>
-        <li>Get five marked squares in a row — horizontally, vertically, or diagonally — to win!</li>
+        <li>Get five marked squares in a row â€” horizontally, vertically, or diagonally â€” to win!</li>
       </ol>
-      <h3>📋 Room Rules</h3>
+      <h3>ðŸ“‹ Room Rules</h3>
       <ul>
         <li>Keep it fair: no cheating, fake claims, or marking squares that have not happened.</li>
         <li>Be respectful. Keep things fun and do not harass or target other players.</li>
         <li>Do not spam the room chat.</li>
         <li>Respect the moderator's reasonable decisions.</li>
       </ul>
-      <h3>🔄 Daily Reset</h3>
+      <h3>ðŸ”„ Daily Reset</h3>
       <ul>
         <li>Cards reset every day at 6:00 PM Eastern Time.</li>
         <li>Everyone gets a fresh card and marked squares are cleared.</li>
         <li>Round wins reset; all-time wins are saved.</li>
       </ul>
-      <h3>🏆 Winning</h3>
+      <h3>ðŸ† Winning</h3>
       <ul><li>Call out your Bingo in the room. Valid wins are recorded on the leaderboard.</li></ul>
       <p><strong>Have fun. Don't be weird. Good luck!</strong></p>
     </div>
@@ -165,7 +249,9 @@ li{padding:3px 0;color:#eee}
 
   <div id="board" aria-label="Bingo card"></div>
   <div class="status" id="status" aria-live="polite"></div>
+  </section>
 
+  <section id="chatView" class="app-view">
   <details class="panel chat-panel" id="messageBoard">
     <summary>
       <span>Room Message Board</span>
@@ -176,17 +262,19 @@ li{padding:3px 0;color:#eee}
         <div class="muted">Open the board to load recent messages.</div>
       </div>
       <form class="chat-compose" id="chatForm">
-        <textarea id="chatInput" maxlength="240" rows="2" placeholder="Call something out…"></textarea>
+        <textarea id="chatInput" maxlength="240" rows="2" placeholder="Call something outâ€¦"></textarea>
         <button class="primary" id="chatSendBtn" type="submit">Send</button>
       </form>
       <p class="chat-hint">Up to 240 characters. Messages are visible to players in this room. Mark your bingo card separately.</p>
     </div>
   </details>
+  </section>
 
+  <section id="scoresView" class="app-view">
   <div class="boards">
     <section class="panel">
       <h2>Players in This Room</h2>
-      <ul id="activePlayers"><li class="muted">Loading…</li></ul>
+      <ul id="activePlayers"><li class="muted">Loadingâ€¦</li></ul>
     </section>
     <section class="panel">
       <h2>Round Wins</h2>
@@ -197,18 +285,47 @@ li{padding:3px 0;color:#eee}
       <ol id="globalWins"><li class="muted">No wins yet</li></ol>
     </section>
   </div>
+  </section>
 
+  <section id="adminView" class="app-view">
+    <div class="admin-header">
+      <h2>Admin Center</h2>
+      <p>Live game activity and room moderation</p>
+      <span class="admin-health"><span class="health-dot" aria-hidden="true"></span><span id="adminConnection">Checking game serviceâ€¦</span></span>
+    </div>
+    <div class="admin-subnav" role="tablist" aria-label="Admin pages">
+      <button type="button" class="active" data-admin-view="adminOverviewView" role="tab" aria-selected="true">Status</button>
+      <button type="button" data-admin-view="adminPlayersView" role="tab" aria-selected="false">Manage Players</button>
+      <button type="button" data-admin-view="adminAuditView" role="tab" aria-selected="false">Audit Logs</button>
+    </div>
+    <section id="adminOverviewView" class="admin-view">
+      <div class="admin-stats">
+        <div class="admin-stat"><strong id="adminActiveCount">â€”</strong><span>Players active</span></div>
+        <div class="admin-stat"><strong id="adminRoundWins">â€”</strong><span>Wins this round</span></div>
+        <div class="admin-stat"><strong id="adminGlobalWins">â€”</strong><span>All-time wins shown</span></div>
+      </div>
+      <p id="adminLastRefresh" class="muted">Counts appear after live game data loads.</p>
+      <button id="adminRefreshBtn" type="button" class="secondary">Refresh live data</button>
+    </section>
+    <section id="adminPlayersView" class="admin-view" hidden>
   <section id="moderatorPanel" class="panel" style="display:none">
-    <h2>♛ Moderator Controls</h2>
+    <h2>â™› Moderator Controls</h2>
     <p class="muted">Moderator access is restricted by the game server.</p>
     <h3>Active Players</h3>
     <ul id="moderatorPlayers"></ul>
     <h3>Banned Players</h3>
     <ul id="bannedPlayers"></ul>
-    <h3>Anti-Cheat Activity</h3>
-    <p class="muted">Private server records of square changes, rejected requests, and Bingo claims. Latest 100 events.</p>
-    <button id="refreshAntiCheatBtn" class="secondary" type="button">Refresh Activity</button>
-    <ul id="antiCheatLog"><li class="muted">No activity loaded yet.</li></ul>
+  </section>
+      <p class="account-limit">Room player controls use live server permissions. Administrator accounts and role editing are not connected, so this screen does not invent accounts or roles.</p>
+    </section>
+    <section id="adminAuditView" class="admin-view" hidden>
+      <section class="panel">
+        <h2>Anti-Cheat Activity</h2>
+        <p class="muted">Private server records of square changes, rejected requests, and Bingo claims.</p>
+        <button id="refreshAntiCheatBtn" class="secondary" type="button">Refresh Activity</button>
+        <ul id="antiCheatLog"><li class="muted">No activity loaded yet.</li></ul>
+      </section>
+    </section>
   </section>
 </section>
 
@@ -338,7 +455,7 @@ li{padding:3px 0;color:#eee}
     }
 
     $("createBtn").disabled = $("joinBtn").disabled = true;
-    say("Connecting…");
+    say("Connectingâ€¦");
 
     try {
       await ensureSignedIn();
@@ -371,6 +488,7 @@ li{padding:3px 0;color:#eee}
     $("lobby").style.display = "none";
     $("game").style.display = "block";
     $("roomCodeDisplay").textContent = session.room.room_code;
+    switchAppView("playView");
     renderBoard();
   }
 
@@ -391,7 +509,7 @@ li{padding:3px 0;color:#eee}
       board.appendChild(button);
     });
 
-    $("status").textContent = bingo(marks) ? "♛ BINGO! ♛" : "";
+    $("status").textContent = bingo(marks) ? "â™› BINGO! â™›" : "";
   }
 
   async function toggleMark(index) {
@@ -412,7 +530,7 @@ li{padding:3px 0;color:#eee}
       });
 
       if (result.won) {
-        $("status").textContent = "♛ BINGO! WIN RECORDED! ♛";
+        $("status").textContent = "â™› BINGO! WIN RECORDED! â™›";
         await refreshLeaderboards();
       }
     } catch (error) {
@@ -442,7 +560,7 @@ li{padding:3px 0;color:#eee}
       if (typeof item === "string") {
         li.textContent = item;
       } else {
-        li.textContent = `${item.username} — ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
+        li.textContent = `${item.username} â€” ${item.wins} ${item.wins===1 ? "win" : "wins"}`;
       }
       list.appendChild(li);
     });
@@ -583,6 +701,7 @@ li{padding:3px 0;color:#eee}
         room_id: session.room.id
       });
 
+      updateAdminSummary(data);
       fillList("activePlayers",data.active,"No active players yet");
       fillList("roomWins",data.room,"No wins yet");
       fillList("globalWins",data.global,"No wins yet");
@@ -602,17 +721,37 @@ li{padding:3px 0;color:#eee}
 
       await refreshModeratorPanel(data);
     } catch (error) {
+      $("adminConnection").textContent = "Game service unavailable";
+      $("adminConnection").parentElement.style.background = "#3a1b1d";
+      $("adminConnection").parentElement.style.color = "#ffc0c5";
       say(error.message || "Could not refresh leaderboards.",true);
     }
   }
 
+  function updateAdminSummary(data) {
+    const active = Array.isArray(data.active) ? data.active : [];
+    const roundWins = Array.isArray(data.room) ? data.room : [];
+    const globalWins = Array.isArray(data.global) ? data.global : [];
+    $("adminConnection").textContent = "Game service connected";
+    $("adminConnection").parentElement.style.background = "#202820";
+    $("adminConnection").parentElement.style.color = "#b9f3c5";
+    $("adminActiveCount").textContent = String(active.length);
+    $("adminRoundWins").textContent = String(roundWins.length);
+    $("adminGlobalWins").textContent = String(globalWins.length);
+    $("adminLastRefresh").textContent = "Live room data updated " + new Date().toLocaleTimeString();
+  }
+
   async function refreshModeratorPanel(data) {
     isAdmin = !!data.is_admin;
+    $("adminTab").hidden = !isAdmin;
 
     const panel = $("moderatorPanel");
     panel.style.display = data.is_admin ? "block" : "none";
 
-    if (!data.is_admin) return;
+    if (!data.is_admin) {
+      if ($("adminView").classList.contains("is-active")) switchAppView("playView");
+      return;
+    }
 
     const players = $("moderatorPlayers");
     const banned = $("bannedPlayers");
@@ -707,21 +846,21 @@ li{padding:3px 0;color:#eee}
 
         const details = item.details || {};
         const square = Number.isInteger(item.square_index)
-          ? " · Square " + (item.square_index + 1)
+          ? " Â· Square " + (item.square_index + 1)
           : "";
 
         const note = details.reason
-          ? " · " + details.reason
+          ? " Â· " + details.reason
           : item.event_type === "bingo_claim"
-            ? (details.accepted ? " · Accepted" : " · Duplicate claim")
+            ? (details.accepted ? " Â· Accepted" : " Â· Duplicate claim")
             : "";
 
         li.textContent =
-          time + " · " +
-          (item.username || "Player") + " · " +
+          time + " Â· " +
+          (item.username || "Player") + " Â· " +
           (labels[item.event_type] || item.event_type) +
           square +
-          (item.square_text ? " — " + item.square_text : "") +
+          (item.square_text ? " â€” " + item.square_text : "") +
           note;
 
         list.appendChild(li);
@@ -752,7 +891,7 @@ li{padding:3px 0;color:#eee}
         reason
       });
 
-      say(username + " — " + mode + " successful.");
+      say(username + " â€” " + mode + " successful.");
       await refreshLeaderboards();
     } catch (error) {
       say(error.message || "Moderation action failed.",true);
@@ -801,6 +940,7 @@ li{padding:3px 0;color:#eee}
 
     session = null;
     isAdmin = false;
+    $("adminTab").hidden = true;
     localStorage.removeItem(STORAGE_KEY);
     $("game").style.display = "none";
     $("lobby").style.display = "block";
@@ -847,6 +987,35 @@ li{padding:3px 0;color:#eee}
 
   // ---------- EVENT LISTENERS ----------
 
+  function switchAppView(viewId) {
+    if (viewId === "adminView" && !isAdmin) return;
+    document.querySelectorAll(".app-view").forEach(view => {
+      view.classList.toggle("is-active", view.id === viewId);
+    });
+    document.querySelectorAll("#gameNav [data-view]").forEach(tab => {
+      const selected = tab.dataset.view === viewId;
+      tab.classList.toggle("active",selected);
+      tab.setAttribute("aria-current",selected ? "page" : "false");
+    });
+  }
+
+  document.querySelectorAll("#gameNav [data-view]").forEach(tab => {
+    tab.addEventListener("click",() => switchAppView(tab.dataset.view));
+  });
+
+  document.querySelectorAll(".admin-subnav [data-admin-view]").forEach(tab => {
+    tab.addEventListener("click",() => {
+      document.querySelectorAll(".admin-view").forEach(view => {
+        view.hidden = view.id !== tab.dataset.adminView;
+      });
+      document.querySelectorAll(".admin-subnav [data-admin-view]").forEach(item => {
+        const selected = item === tab;
+        item.classList.toggle("active",selected);
+        item.setAttribute("aria-selected",String(selected));
+      });
+    });
+  });
+
   $("messageBoard").addEventListener("toggle",() => {
     if ($("messageBoard").open) {
       startMessagePolling();
@@ -857,6 +1026,7 @@ li{padding:3px 0;color:#eee}
 
   $("chatForm").addEventListener("submit",sendMessage);
   $("refreshAntiCheatBtn").addEventListener("click",refreshAntiCheatLog);
+  $("adminRefreshBtn").addEventListener("click",refreshLeaderboards);
 
   $("createBtn").addEventListener("click",() => enterRoom("create"));
   $("joinBtn").addEventListener("click",() => enterRoom("join"));
@@ -888,5 +1058,10 @@ li{padding:3px 0;color:#eee}
   resumeSavedRoom();
 })();
 </script>
+<script>
+  window.addEventListener("load",() => window.setTimeout(() => document.getElementById("appSplash")?.classList.add("splash-hidden"),950));
+  window.setTimeout(() => document.getElementById("appSplash")?.classList.add("splash-hidden"),5000);
+</script>
 </body>
 </html>
+
