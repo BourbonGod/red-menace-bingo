@@ -4,7 +4,9 @@ This branch adds a Capacitor wrapper while keeping the existing website's `index
 
 ## Windows and Android setup
 
-Install Node.js 24 or newer and Android Studio with an Android SDK. Then, from this branch on the Windows laptop:
+Install Node.js 24 or newer and Android Studio with an Android SDK. Then double-click `prepare-android-studio.cmd` from this branch. It installs the Capacitor packages, copies the current game into `www/`, creates the Android project if needed, syncs it, and opens it in Android Studio. Internet access is needed for the first package install.
+
+You can also run the steps manually from the repository folder:
 
 ```sh
 npm install
