@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="resources/app-icon.png">
+  <title>RED MENACE BINGO</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="avatar.css">
+  <script src="supabase-bundle.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="splash" class="splash" aria-label="Loading RED MENACE BINGO">
+    <img class="splash-art" src="loading-screen.png" alt="RED MENACE BINGO loading screen">
+  </div>
+
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <button class="brand" data-go="home" aria-label="Go to home"><img src="resources/app-icon.png" alt=""><span>RED MENACE <b>BINGO</b></span></button>
+      <div class="top-actions"><button class="icon-button" data-go="notifications" aria-label="Notifications">♢<i class="dot"></i></button><button class="icon-button" data-go="settings" aria-label="Settings">⚙</button></div>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button data-tab="home" class="active"><span>⌂</span>Home</button>
+      <button data-tab="leaderboard"><span>♛</span>Leaderboard</button>
+      <button data-tab="chat"><span>▤</span>Chat</button>
+      <button data-tab="profile"><span>◉</span>Profile</button>
+    </nav>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="dialog-root"></div>
+  </div>
+</body>
+</html>
+

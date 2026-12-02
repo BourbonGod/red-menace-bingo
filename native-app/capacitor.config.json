@@ -1,0 +1,9 @@
+{
+  "appId": "com.bourbongod.redmenacebingo.planned",
+  "appName": "RED MENACE BINGO",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
+

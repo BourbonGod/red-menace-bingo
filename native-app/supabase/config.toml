@@ -1,0 +1,4 @@
+[functions.bingo-mobile]
+verify_jwt = true
+
+
