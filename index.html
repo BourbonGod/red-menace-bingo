@@ -100,6 +100,28 @@ li{padding:3px 0;color:#eee}
 
 <p class="instructions">Create a room and share its code, or join a room. Everyone gets a different card. First to five in a row, column, or diagonal wins!</p>
 
+
+<section id="accountPanel" class="panel">
+  <h2>Player Account</h2>
+  <p class="muted">Use a username and password. No email address or phone number is needed. Passwords must be at least 8 characters.</p>
+  <div class="formgrid">
+    <div>
+      <label for="authUsername">Username</label>
+      <input id="authUsername" maxlength="24" autocomplete="username" placeholder="Your username">
+    </div>
+    <div>
+      <label for="authPassword">Password</label>
+      <input id="authPassword" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="At least 8 characters">
+    </div>
+  </div>
+  <div class="controls">
+    <button class="primary" id="signInBtn" type="button">Sign In</button>
+    <button class="secondary" id="signUpBtn" type="button">Create Account</button>
+    <button class="primary" id="upgradeGuestBtn" type="button" hidden>Save This Guest Account</button>
+  </div>
+  <p id="accountStatus" class="muted" role="status">Sign in or create an account to play.</p>
+</section>
+
 <section id="lobby" class="panel">
   <div class="formgrid">
     <div class="wide">
@@ -201,6 +223,13 @@ li{padding:3px 0;color:#eee}
   <section id="moderatorPanel" class="panel" style="display:none">
     <h2>♛ Moderator Controls</h2>
     <p class="muted">Moderator access is restricted by the game server.</p>
+    <h3>Manual Password Recovery</h3>
+    <p class="muted">Use only after verifying the player’s identity through your agreed recovery process. Give the new password to the player privately.</p>
+    <div class="formgrid">
+      <div><label for="recoveryUsername">Player username</label><input id="recoveryUsername" maxlength="24" autocomplete="off"></div>
+      <div><label for="recoveryPassword">New temporary password</label><input id="recoveryPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password"></div>
+    </div>
+    <div class="controls"><button class="secondary" id="manualRecoveryBtn" type="button">Set New Password</button></div>
     <h3>Active Players</h3>
     <ul id="moderatorPlayers"></ul>
     <h3>Banned Players</h3>
@@ -285,21 +314,113 @@ li{padding:3px 0;color:#eee}
     }));
   }
 
+  async function authRequest(payload) {
+    const { data, error } = await supabase.functions.invoke("bingo-auth", { body: payload });
+    if (error) {
+      let detail = error.message || "Authentication request failed.";
+      try { if (error.context) { const body = await error.context.json(); if (body.error) detail = body.error; } } catch (_) {}
+      throw new Error(detail);
+    }
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function refreshAccountPanel() {
+    const { data: { session: authSession } } = await supabase.auth.getSession();
+    const upgrade = $("upgradeGuestBtn");
+    const create = $("signUpBtn");
+    if (!authSession) {
+      $("accountStatus").textContent = "Not signed in. Create an account or sign in to play.";
+      $("authUsername").readOnly = false;
+      $("username").readOnly = false;
+      upgrade.hidden = true;
+      create.hidden = false;
+      return;
+    }
+    try {
+      const profile = await authRequest({ action: "current_profile" });
+      const username = profile.username || "";
+      $("authUsername").value = username;
+      $("username").value = username;
+      $("authUsername").readOnly = true;
+      $("username").readOnly = true;
+      upgrade.hidden = !profile.is_anonymous || !username;
+      create.hidden = true;
+      $("accountStatus").textContent = profile.is_anonymous
+        ? "You are using a temporary guest session. Set a password now to keep access to this same account."
+        : "Signed in as " + username + ". Your game history stays with this account.";
+      if (profile.is_owner) $("moderatorPanel").dataset.owner = "true";
+    } catch (error) {
+      $("accountStatus").textContent = "Could not check your account: " + error.message;
+      upgrade.hidden = true;
+    }
+  }
+
+  async function completeSignIn(result) {
+    const { error } = await supabase.auth.setSession({
+      access_token: result.session.access_token,
+      refresh_token: result.session.refresh_token
+    });
+    if (error) throw error;
+    $("authPassword").value = "";
+    await refreshAccountPanel();
+    say("Signed in as " + result.username + ".");
+    await resumeSavedRoom();
+  }
+
+  async function signInOrCreate(action) {
+    const username = $("authUsername").value.trim().replace(/\\s+/g, " ");
+    const password = $("authPassword").value;
+    if (!username || !password) { say("Enter your username and password.", true); return; }
+    $("signInBtn").disabled = $("signUpBtn").disabled = true;
+    try {
+      const result = await authRequest({ action, username, password });
+      await completeSignIn(result);
+    } catch (error) {
+      say(error.message || "Could not sign in.", true);
+    } finally {
+      $("signInBtn").disabled = $("signUpBtn").disabled = false;
+    }
+  }
+
+  async function upgradeGuestAccount() {
+    const username = $("authUsername").value.trim();
+    const password = $("authPassword").value;
+    if (password.length < 8) { say("Choose a password with at least 8 characters.", true); return; }
+    $("upgradeGuestBtn").disabled = true;
+    try {
+      const result = await authRequest({ action: "upgrade_guest", username, password });
+      const { error } = await supabase.auth.refreshSession();
+      if (error) throw error;
+      $("authPassword").value = "";
+      await refreshAccountPanel();
+      say("Password saved. Your existing player ID, rooms, and game history are preserved.");
+    } catch (error) {
+      say(error.message || "Could not save your account password.", true);
+    } finally {
+      $("upgradeGuestBtn").disabled = false;
+    }
+  }
+
+  async function manualPasswordRecovery() {
+    const username = $("recoveryUsername").value.trim();
+    const new_password = $("recoveryPassword").value;
+    if (!username || new_password.length < 8) { say("Enter the player's username and a password of at least 8 characters.", true); return; }
+    $("manualRecoveryBtn").disabled = true;
+    try {
+      const result = await authRequest({ action: "owner_reset_password", username, new_password });
+      $("recoveryPassword").value = "";
+      say("Password updated for " + result.username + ". Share it privately with the verified account owner.");
+    } catch (error) {
+      say(error.message || "Manual recovery failed.", true);
+    } finally {
+      $("manualRecoveryBtn").disabled = false;
+    }
+  }
+
   async function ensureSignedIn() {
-    let { data: { session: authSession } } = await supabase.auth.getSession();
-
-    if (!authSession) {
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) {
-        throw new Error("Could not start a player session. Enable Anonymous Sign-Ins in Supabase Authentication settings. " + error.message);
-      }
-      authSession = data.session;
-    }
-
-    if (!authSession) {
-      throw new Error("Could not create a sign-in session. Please refresh and try again.");
-    }
-
+    const { data: { session: authSession } } = await supabase.auth.getSession();
+    if (!authSession) throw new Error("Sign in or create a player account before joining a room.");
     return authSession;
   }
 
@@ -341,7 +462,11 @@ li{padding:3px 0;color:#eee}
     say("Connecting…");
 
     try {
-      await ensureSignedIn();
+      const authSession = await ensureSignedIn();
+      const { data: authUserData } = await supabase.auth.getUser();
+      const usernameFromAccount = authUserData.user?.user_metadata?.username || $("username").value.trim();
+      if (!usernameFromAccount) throw new Error("Your account username could not be loaded. Sign in again.");
+      $("username").value = usernameFromAccount;
       makeCard();
 
       const result = await callGame(action, {
@@ -822,7 +947,8 @@ li{padding:3px 0;color:#eee}
     }
 
     try {
-      await ensureSignedIn();
+      const authSession = await ensureSignedIn();
+      if (!authSession || (saved.username && $("username").value && saved.username.toLowerCase() !== $("username").value.toLowerCase())) return;
 
       session = {
         room:saved.room,
@@ -858,6 +984,11 @@ li{padding:3px 0;color:#eee}
   $("chatForm").addEventListener("submit",sendMessage);
   $("refreshAntiCheatBtn").addEventListener("click",refreshAntiCheatLog);
 
+  $("signInBtn").addEventListener("click",() => signInOrCreate("signin"));
+  $("signUpBtn").addEventListener("click",() => signInOrCreate("signup"));
+  $("upgradeGuestBtn").addEventListener("click",upgradeGuestAccount);
+  $("manualRecoveryBtn").addEventListener("click",manualPasswordRecovery);
+
   $("createBtn").addEventListener("click",() => enterRoom("create"));
   $("joinBtn").addEventListener("click",() => enterRoom("join"));
   $("leaveBtn").addEventListener("click",leaveRoom);
@@ -885,7 +1016,8 @@ li{padding:3px 0;color:#eee}
     }
   });
 
-  resumeSavedRoom();
+  refreshAccountPanel().then(() => resumeSavedRoom()).catch(() => {});
+  supabase.auth.onAuthStateChange(() => { refreshAccountPanel().catch(() => {}); });
 })();
 </script>
 </body>
