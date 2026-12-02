@@ -447,7 +447,7 @@ li{padding:3px 0;color:#eee}
   }
 
   async function enterRoom(action) {
-    const username = $("username").value.trim().replace(/\s+/g," ");
+    let username = $("username").value.trim().replace(/\s+/g," ");
     const code = $("roomCode").value.trim().toUpperCase();
 
     if (!username || username.length>24) {
@@ -469,6 +469,7 @@ li{padding:3px 0;color:#eee}
       const usernameFromAccount = authUserData.user?.user_metadata?.username || $("username").value.trim();
       if (!usernameFromAccount) throw new Error("Your account username could not be loaded. Sign in again.");
       $("username").value = usernameFromAccount;
+      username = usernameFromAccount;
       makeCard();
 
       const result = await callGame(action, {
