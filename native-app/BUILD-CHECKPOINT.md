@@ -25,20 +25,21 @@ Saved on December 1, 2026, in `work/native-mobile/`.
 
 ## Build status
 
-- JavaScript syntax checks passed before the latest avatar/profile edits; rerun them after resuming.
-- `npm run build` passed once before the latest edits.
-- Capacitor and web build dependencies are installed locally.
+- JavaScript syntax checks passed after the latest profile/avatar edits.
+- `npm run build` passed after the latest edits.
+- The app sources, dependency lockfile, migration draft, and this checkpoint are committed to GitHub branch `planned-mobile-experience` at commit `ad92f6e58f26b548809b181a13fdedc303a78559`.
+- The two supplied artwork files and 19 design-reference images are copied into this local folder, but have not yet been uploaded to the GitHub branch.
 - Android and iOS native project generation and the Android APK build are still pending.
 - Final iOS compile/signing requires macOS and Xcode.
 - A dependency audit still reports one high-severity transitive `tar` advisory; investigate before release.
-- `planned-mobile-experience` exists on GitHub, but this local checkpoint has not yet been committed to it.
 
 ## Resume here
 
-1. Review the mobile designs in `design-reference/mobile/`, especially Lobby, Leaderboard, Chat, Profile, Avatar Customization, Account Settings, Notifications, Support, Achievements, and Report Player.
-2. Crop the approved avatar art from `Red Menace Avatar Customization.png`, then finish the avatar picker, seven color themes, achievement progress, and 30-day avatar cooldown.
-3. Finish the menu/game actions and connect round completion to the server-verified score rules.
-4. Review and correct the proposed migration and Edge Functions against the live schema, RLS, and current function source. Keep database changes unexecuted unless explicitly requested.
-5. Build and check Android, then save all sources and assets to GitHub branch `planned-mobile-experience`.
+1. Add the two supplied artwork files and 19 design references from the local folder to the GitHub branch.
+2. Review the mobile designs in `design-reference/mobile/`, especially Lobby, Leaderboard, Chat, Profile, Avatar Customization, Account Settings, Notifications, Support, Achievements, and Report Player.
+3. Crop the approved avatar art from `Red Menace Avatar Customization.png`, then finish the avatar picker, seven color themes, achievement progress, and 30-day avatar cooldown.
+4. Finish the menu/game actions and connect round completion to the server-verified score rules.
+5. Review and correct the proposed migration and Edge Functions against the live schema, RLS, and current function source. Keep database changes unexecuted unless explicitly requested.
+6. Generate the Android and iOS platform projects, then build and check Android. iOS final signing/build requires macOS/Xcode.
 
 
