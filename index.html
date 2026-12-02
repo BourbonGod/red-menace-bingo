@@ -333,6 +333,7 @@ li{padding:3px 0;color:#eee}
       $("accountStatus").textContent = "Not signed in. Create an account or sign in to play.";
       $("authUsername").readOnly = false;
       $("username").readOnly = false;
+      $("signInBtn").hidden = false;
       upgrade.hidden = true;
       create.hidden = false;
       return;
@@ -344,6 +345,7 @@ li{padding:3px 0;color:#eee}
       $("username").value = username;
       $("authUsername").readOnly = true;
       $("username").readOnly = true;
+      $("signInBtn").hidden = true;
       upgrade.hidden = !profile.is_anonymous || !username;
       create.hidden = true;
       $("accountStatus").textContent = profile.is_anonymous
